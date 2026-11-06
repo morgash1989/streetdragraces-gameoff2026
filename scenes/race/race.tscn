@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://da4phrhiko0e2"]
+
+[ext_resource type="Script" uid="uid://x2pwa7tomgq3" path="res://scenes/race/race.gd" id="1_race"]
+[ext_resource type="Script" uid="uid://bah74yypd0r2j" path="res://scenes/race/road.gd" id="2_road"]
+[ext_resource type="PackedScene" uid="uid://db2vah4ds1ix1" path="res://scenes/cars/car.tscn" id="3_car"]
+[ext_resource type="Script" uid="uid://vxlxphww0vxc" path="res://scenes/cars/ai_driver.gd" id="4_ai"]
+[ext_resource type="Script" uid="uid://cjnfycvskvgbs" path="res://scenes/cars/player_input.gd" id="5_input"]
+[ext_resource type="PackedScene" path="res://scenes/race/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/race/countdown.tscn" id="7_countdown"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="8_pause"]
+[ext_resource type="Resource" uid="uid://dif312penkmtj" path="res://data/roads/road_tiles.tres" id="9_tiles"]
+[ext_resource type="Script" path="res://scenes/traffic/traffic.gd" id="10_traffic"]
+[ext_resource type="PackedScene" uid="uid://clsp6ky7xbitv" path="res://scenes/traffic/traffic_car.tscn" id="11_traffic_car"]
+[ext_resource type="Script" path="res://scenes/race/endless_score.gd" id="12_score"]
+
+[node name="Race" type="Node2D" unique_id=1704862163]
+script = ExtResource("1_race")
+
+[node name="Road" type="Node2D" parent="." unique_id=1139146050]
+script = ExtResource("2_road")
+tile_set = ExtResource("9_tiles")
+
+[node name="Traffic" type="Node2D" parent="."]
+script = ExtResource("10_traffic")
+cars = Array[PackedScene]([ExtResource("11_traffic_car")])
+
+[node name="EndlessScore" type="Node" parent="."]
+script = ExtResource("12_score")
+
+[node name="Opponent" parent="." unique_id=189104786 instance=ExtResource("3_car")]
+
+[node name="AIDriver" type="Node" parent="Opponent" unique_id=270900611]
+script = ExtResource("4_ai")
+
+[node name="Player" parent="." unique_id=1111363034 instance=ExtResource("3_car")]
+
+[node name="PlayerInput" type="Node" parent="Player" unique_id=835782495]
+script = ExtResource("5_input")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1993280738]
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=2110059048]
+
+[node name="HUD" parent="UI" unique_id=846583851 instance=ExtResource("6_hud")]
+
+[node name="Countdown" parent="UI" unique_id=741520235 instance=ExtResource("7_countdown")]
+
+[node name="PauseMenu" parent="UI" unique_id=1879700597 instance=ExtResource("8_pause")]

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://8uy635p4nase"]
+
+[ext_resource type="Script" uid="uid://4a8nqm7mx4fr" path="res://data/level_data.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://c5p0b4s2e4lga" path="res://data/cars/rival_rookie.tres" id="2_opponent"]
+[ext_resource type="PackedScene" uid="uid://bs8878aqa84xj" path="res://scenes/tracks/track_02.tscn" id="3_track"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Le Rookie"
+description = "Un petit nouveau qui veut se faire un nom. Montre-lui comment on démarre."
+track = ExtResource("3_track")
+opponent = ExtResource("2_opponent")
+opponent_skill = 0.4
+min_bet = 100
+max_bet = 400

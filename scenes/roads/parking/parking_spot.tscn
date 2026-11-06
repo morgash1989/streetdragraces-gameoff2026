@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dyf04qw6wywb5"]
+
+[ext_resource type="Script" path="res://scenes/roads/parking/parking_spot.gd" id="1_spot"]
+
+[node name="ParkingSpot" type="Node2D"]
+script = ExtResource("1_spot")

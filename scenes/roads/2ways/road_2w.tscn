@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://djrbujmrds14p"]
+
+[ext_resource type="Script" uid="uid://ngrj04vas0ht" path="res://scenes/roads/road_tile.gd" id="1_tile"]
+[ext_resource type="Texture2D" uid="uid://bq5jqvx63qn80" path="res://textures/roads/road_2w.jpg" id="2_ror1w"]
+
+[sub_resource type="Curve2D" id="Curve2D_lane0"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -64, 0, 0, 0, 0, 0, -64, -720)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_lane1"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 64, -720)
+}
+point_count = 2
+
+[node name="Road2Way0" type="Node2D" unique_id=2120026128]
+script = ExtResource("1_tile")
+weight = 2.0
+
+[node name="Decor" type="Node2D" parent="." unique_id=1062275215]
+
+[node name="Sprite2D" type="Sprite2D" parent="Decor" unique_id=847665213]
+position = Vector2(0, -360)
+texture = ExtResource("2_ror1w")
+
+[node name="Lanes" type="Node2D" parent="." unique_id=1707896400]
+
+[node name="Lane0" type="Path2D" parent="Lanes" unique_id=871647995]
+curve = SubResource("Curve2D_lane0")
+
+[node name="Lane1" type="Path2D" parent="Lanes" unique_id=1776619227]
+curve = SubResource("Curve2D_lane1")

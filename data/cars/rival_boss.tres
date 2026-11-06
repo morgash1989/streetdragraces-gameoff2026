@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CarData" format=3 uid="uid://b1onoqs25y6fw"]
+
+[ext_resource type="Script" uid="uid://cfhrimj5umvng" path="res://data/car_data.gd" id="1_script"]
+[ext_resource type="Curve" uid="uid://b3b2f05hyprhn" path="res://data/cars/torque/torque_default.tres" id="2_torque"]
+
+[resource]
+script = ExtResource("1_script")
+display_name = "Le Boss"
+color = Color(0.95, 0.85, 0.15, 1)
+torque_curve = ExtResource("2_torque")
+gear_top_speeds_kmh = PackedFloat32Array(62, 98, 135, 170, 205, 240)

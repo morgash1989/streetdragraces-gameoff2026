@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://wcpg057qr5qp"]
+
+[ext_resource type="Script" uid="uid://ngrj04vas0ht" path="res://scenes/roads/road_tile.gd" id="1_qjrt1"]
+[ext_resource type="Texture2D" uid="uid://cya1i11e5i47d" path="res://textures/roads/road_2w_4w.jpg" id="2_ftd7k"]
+
+[sub_resource type="Curve2D" id="Curve2D_lane0"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -64, 0, 0, 0, 0, 0, -64, -720)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_aberb"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -64, 0, 0, 0, 0, 0, -64, -126, 0, 0, 0, 0, -194, -376, 0, 0, 0, 0, -194, -719)
+}
+point_count = 4
+
+[sub_resource type="Curve2D" id="Curve2D_lane1"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 64, -720)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_ku3aa"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 64, -126, 0, 0, 0, 0, 194, -376, 0, 0, 0, 0, 194, -720)
+}
+point_count = 4
+
+[node name="Road2Way1" type="Node2D" unique_id=2120026128]
+script = ExtResource("1_qjrt1")
+exit = &"4v"
+
+[node name="Decor" type="Node2D" parent="." unique_id=1062275215]
+
+[node name="Sprite2D" type="Sprite2D" parent="Decor" unique_id=847665213]
+position = Vector2(0, -360)
+texture = ExtResource("2_ftd7k")
+
+[node name="Lanes" type="Node2D" parent="." unique_id=1707896400]
+
+[node name="Lane0" type="Path2D" parent="Lanes" unique_id=871647995]
+curve = SubResource("Curve2D_lane0")
+
+[node name="Lane2" type="Path2D" parent="Lanes" unique_id=59412874]
+curve = SubResource("Curve2D_aberb")
+
+[node name="Lane1" type="Path2D" parent="Lanes" unique_id=1776619227]
+curve = SubResource("Curve2D_lane1")
+
+[node name="Lane3" type="Path2D" parent="Lanes" unique_id=1846165424]
+curve = SubResource("Curve2D_ku3aa")

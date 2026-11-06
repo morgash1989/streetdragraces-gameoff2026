@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RoadTileSet" format=3 uid="uid://dif312penkmtj"]
+
+[ext_resource type="Script" uid="uid://dqeku6yd4hk3e" path="res://data/road_tile_set.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://djrbujmrds14p" path="res://scenes/roads/2ways/road_2w.tscn" id="2_2way0"]
+[ext_resource type="PackedScene" uid="uid://yb2o11n026l7" path="res://scenes/roads/4ways/road_4w.tscn" id="3_ooidf"]
+[ext_resource type="PackedScene" uid="uid://wcpg057qr5qp" path="res://scenes/roads/connection/road_2w4w.tscn" id="4_78eyq"]
+[ext_resource type="PackedScene" uid="uid://cglrtkyenqbvm" path="res://scenes/roads/2ways/road_2w_cross.tscn" id="5_mn5sy"]
+[ext_resource type="PackedScene" uid="uid://c0nwsxpv6sv1v" path="res://scenes/roads/2ways/road_2w_cross_left.tscn" id="6_es7sy"]
+[ext_resource type="PackedScene" uid="uid://diiebol41oqur" path="res://scenes/roads/2ways/road_2w_cross_right.tscn" id="7_7kb0e"]
+[ext_resource type="PackedScene" uid="uid://blgwksq34w7cf" path="res://scenes/roads/connection/road_4w2w.tscn" id="8_mn5sy"]
+
+[resource]
+script = ExtResource("1_script")
+tiles = Array[PackedScene]([ExtResource("2_2way0"), ExtResource("3_ooidf"), ExtResource("4_78eyq"), ExtResource("5_mn5sy"), ExtResource("6_es7sy"), ExtResource("7_7kb0e"), ExtResource("8_mn5sy")])

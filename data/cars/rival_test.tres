@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CarData" format=3 uid="uid://ck4vuwye6uomq"]
+
+[ext_resource type="Script" uid="uid://cfhrimj5umvng" path="res://data/car_data.gd" id="1_t1b5r"]
+[ext_resource type="Curve" uid="uid://b3b2f05hyprhn" path="res://data/cars/torque/torque_default.tres" id="2_6gxus"]
+
+[resource]
+script = ExtResource("1_t1b5r")
+color = Color(0.12977067, 0.4999926, 0.78107995, 1)
+torque_curve = ExtResource("2_6gxus")
+gear_top_speeds_kmh = PackedFloat32Array(50, 80, 120, 180)
+metadata/_custom_type_script = "uid://cfhrimj5umvng"

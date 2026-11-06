@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://b60r1k65e2ywx"]
+
+[ext_resource type="Script" uid="uid://4a8nqm7mx4fr" path="res://data/level_data.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://b1onoqs25y6fw" path="res://data/cars/rival_boss.tres" id="2_opponent"]
+[ext_resource type="PackedScene" uid="uid://dehbxj07ydlpq" path="res://scenes/tracks/track_05.tscn" id="3_track"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Le Boss du quartier"
+description = "Personne ne l'a jamais battu. Ça commence ce soir."
+track = ExtResource("3_track")
+opponent = ExtResource("2_opponent")
+opponent_skill = 0.9
+min_bet = 800
+max_bet = 3000

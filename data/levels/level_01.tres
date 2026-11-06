@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://duk8kylxhfbrd"]
+
+[ext_resource type="Script" uid="uid://4a8nqm7mx4fr" path="res://data/level_data.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://i707jkatx6q1" path="res://scenes/tracks/track_01.tscn" id="3_track"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Premier run"
+description = "Personne en face, juste toi et le chrono. Passe les rapports quand l'aiguille est dans la zone verte."
+track = ExtResource("3_track")
+target_time = 13.0
+min_bet = 0
+max_bet = 200

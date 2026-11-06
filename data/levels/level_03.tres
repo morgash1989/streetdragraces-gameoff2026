@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://bsfc8vblmkwbm"]
+
+[ext_resource type="Script" uid="uid://4a8nqm7mx4fr" path="res://data/level_data.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://bcjbvodgfx0k7" path="res://data/cars/rival_street.tres" id="2_opponent"]
+[ext_resource type="PackedScene" uid="uid://srhwk3nk53li" path="res://scenes/tracks/track_03.tscn" id="3_track"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Boulevard de nuit"
+description = "Vipère connaît le boulevard par cœur. Chaque passage de rapport compte."
+track = ExtResource("3_track")
+opponent = ExtResource("2_opponent")
+opponent_skill = 0.6
+min_bet = 200
+max_bet = 800

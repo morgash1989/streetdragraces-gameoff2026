@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://dwh4fta2jo72l"]
+
+[ext_resource type="Script" uid="uid://4a8nqm7mx4fr" path="res://data/level_data.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://bcjbvodgfx0k7" path="res://data/cars/rival_street.tres" id="2_opponent"]
+[ext_resource type="PackedScene" uid="uid://dypo368kghbf" path="res://scenes/tracks/track_04.tscn" id="3_track"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Le demi-mile"
+description = "804 mètres. Vipère veut sa revanche sur une plus longue distance."
+track = ExtResource("3_track")
+opponent = ExtResource("2_opponent")
+opponent_skill = 0.75
+min_bet = 400
+max_bet = 1500

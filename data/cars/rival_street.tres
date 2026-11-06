@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CarData" format=3 uid="uid://bcjbvodgfx0k7"]
+
+[ext_resource type="Script" uid="uid://cfhrimj5umvng" path="res://data/car_data.gd" id="1_script"]
+[ext_resource type="Curve" uid="uid://b3b2f05hyprhn" path="res://data/cars/torque/torque_default.tres" id="2_torque"]
+
+[resource]
+script = ExtResource("1_script")
+display_name = "Vipère"
+color = Color(0.6, 0.25, 0.85, 1)
+engine_accel = 10.6
+torque_curve = ExtResource("2_torque")
+gear_top_speeds_kmh = PackedFloat32Array(65, 105, 145, 185, 225)

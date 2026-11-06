@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bcwn0g4ty2g72"]
+
+[ext_resource type="Script" uid="uid://dtw7a8sext614" path="res://scenes/roads/lines/race_line.gd" id="1_line"]
+
+[node name="StartLine" type="Node2D" unique_id=1288372801]
+script = ExtResource("1_line")
