@@ -158,7 +158,7 @@ func _on_bet_changed(value: float) -> void:
 	if _traffic_chosen():
 		lines.append(tr("Avec circulation, en sens inverse : attention à ta voie !"))
 		lines.append(tr("Victoire : mise triplée, tu récupères %s.") % GameState.format_money(amount * GameState.TRAFFIC_WIN_MULTIPLIER))
-		lines.append(tr("Arrivée sans victoire : mise rendue + %s.") % GameState.format_money(GameState.TRAFFIC_FINISH_BONUS))
+		lines.append(tr("Arrivée sans victoire : la moitié de la mise est rendue, tu récupères %s.") % GameState.format_money(floori(amount * GameState.TRAFFIC_FINISH_REFUND)))
 		lines.append(tr("Accident, abandon ou nouveau départ : mise perdue."))
 	else:
 		lines.append(tr("Victoire : mise doublée, tu récupères %s.") % GameState.format_money(amount * 2))

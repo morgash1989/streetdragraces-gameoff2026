@@ -160,8 +160,8 @@ msgstr "With oncoming traffic: watch your lane!"
 msgid "Victoire : mise triplée, tu récupères %s."
 msgstr "Win: bet tripled, you get %s back."
 
-msgid "Arrivée sans victoire : mise rendue + %s."
-msgstr "Finish without winning: bet returned + %s."
+msgid "Arrivée sans victoire : la moitié de la mise est rendue, tu récupères %s."
+msgstr "Finish without winning: half your bet is returned (%s)."
 
 msgid "Accident, abandon ou nouveau départ : mise perdue."
 msgstr "Crash, quit or restart: bet lost."
@@ -374,8 +374,8 @@ msgstr "Bet won: +%s"
 msgid "mise triplée"
 msgstr "bet tripled"
 
-msgid "Course finie : mise rendue + %s"
-msgstr "Race finished: bet returned + %s"
+msgid "Course finie : moitié de la mise rendue (-%s)"
+msgstr "Race finished: half your bet back (-%s)"
 
 msgid "Mise perdue : -%s"
 msgstr "Bet lost: -%s"

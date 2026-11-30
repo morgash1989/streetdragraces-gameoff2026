@@ -5,14 +5,16 @@ extends Node
 ## la distance et la vitesse, pour se refaire. L'argent s'investit au garage (UpgradeData) :
 ## chaque course gagnée ouvre un niveau d'amélioration de plus à l'achat.
 ## Mode circulation (courses avec mise déjà gagnées une fois) : victoire = mise triplée,
-## arrivée perdue = mise rendue + TRAFFIC_FINISH_BONUS, accident = course et mise perdues.
+## arrivée perdue = moitié de la mise rendue (TRAFFIC_FINISH_REFUND), accident = course et mise
+## perdues.
 
 const SAVE_PATH := "user://save.cfg"
-const STARTING_MONEY := 300
+## Argent d'une nouvelle partie : rien, il se gagne d'abord en course infinie.
+const STARTING_MONEY := 0
 ## Mode circulation : la mise est multipliée par ça en cas de victoire (×2 sans circulation).
 const TRAFFIC_WIN_MULTIPLIER := 3
-## Mode circulation : bonus en plus de la mise rendue quand on finit la course sans la gagner.
-const TRAFFIC_FINISH_BONUS := 50
+## Mode circulation : part de la mise rendue quand on finit la course sans la gagner.
+const TRAFFIC_FINISH_REFUND := 0.5
 
 var levels: Array[LevelData] = [
 	preload("res://data/levels/level_01.tres"),
@@ -133,7 +135,7 @@ func register_result(player_time: float, opponent_time: float, won: bool, crashe
 		if has_next_level():
 			unlocked_count = maxi(unlocked_count, current_level_index + 2)
 	elif traffic and finished:
-		payout = bet + TRAFFIC_FINISH_BONUS
+		payout = floori(bet * TRAFFIC_FINISH_REFUND)
 	money += payout
 	var best: float = minf(player_time, previous_best) if finished else previous_best
 	last_result = {

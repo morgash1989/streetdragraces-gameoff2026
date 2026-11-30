@@ -52,8 +52,9 @@ func _show_level(result: Dictionary) -> void:
 		%Gain.text = tr("Mise gagnée : +%s") % GameState.format_money(gain)
 		if traffic:
 			%Gain.text += "  (%s)" % tr("mise triplée")
-	elif gain >= 0:
-		%Gain.text = tr("Course finie : mise rendue + %s") % GameState.format_money(gain)
+	elif traffic and not crashed and gain > -bet:
+		# Mode circulation, arrivée sans victoire : une partie de la mise est rendue.
+		%Gain.text = tr("Course finie : moitié de la mise rendue (-%s)") % GameState.format_money(-gain)
 	else:
 		%Gain.text = tr("Mise perdue : -%s") % GameState.format_money(-gain)
 	%Gain.modulate = COLOR_WIN if gain >= 0 else COLOR_LOSE
