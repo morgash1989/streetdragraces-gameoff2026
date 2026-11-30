@@ -52,6 +52,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Plein écran"
 
+[node name="AssistCheck" type="CheckButton" parent="Center/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Aide à la conduite (réalignement)"
+
 [node name="ControlsTitle" type="Label" parent="Center/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 32

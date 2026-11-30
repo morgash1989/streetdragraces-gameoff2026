@@ -15,6 +15,7 @@ Godot 4.7, GDScript, 2D vue de dessus, résolution de base 1280×720.
 3. [Données (Resources)](#données-resources)
    - [CarData](#cardata--datacar_datagd)
    - [LevelData](#leveldata--datalevel_datagd)
+   - [UpgradeData](#upgradedata--dataupgrade_datagd)
    - [Fichiers .tres](#fichiers-tres)
 4. [Voitures](#voitures--scenescars)
    - [car.tscn / Car](#cartscn--cargd-car)
@@ -28,6 +29,7 @@ Godot 4.7, GDScript, 2D vue de dessus, résolution de base 1280×720.
    - [Score de la course infinie](#endlessscore--endless_scoregd)
    - [Places de parking](#places-de-parking--parkingspot)
    - [Circulation](#circulation--scenestraffic)
+   - [Obstacles](#obstacles--scenesroadsprops)
    - [Tuiles de route](#tuiles-de-route--scenesroads)
    - [Pistes posées à la main](#pistes-posées-à-la-main--roadtrack)
    - [HUD](#hudtscn--hudgd-racehud)
@@ -57,8 +59,10 @@ data/
   car_data.gd          Resource : caractéristiques d'une voiture
   level_data.gd        Resource : définition d'une course
   road_tile_set.gd     Resource : catalogue des tuiles de route
+  upgrade_data.gd      Resource : amélioration de la voiture vendue au garage
   cars/                player, rival_rookie, rival_street, rival_boss, torque_default (.tres)
   levels/              level_01 … level_05 (.tres)
+  upgrades/            weight, gearbox, clutch (.tres)
   roads/               road_tiles.tres (catalogue utilisé par la course)
 scenes/
   cars/                lane_vehicle.gd, car.tscn, car.gd, player_input.gd, ai_driver.gd, engine_audio.gd
@@ -67,12 +71,13 @@ scenes/
   roads/               road_tile.gd, road_track.gd, et les scènes de tuiles rangées par famille (2ways/…)
     lines/             race_line.gd, start_line.tscn, finish_line.tscn
     parking/           parking_spot.gd, parking_spot.tscn
-  traffic/             traffic.gd, traffic_car.gd, traffic_car.tscn (véhicule civil placeholder)
-  tracks/              track_01 … track_05 (.tscn) : pistes posées à la main, une par course
-  ui/                  main_menu, level_select, results, options, credits, pause_menu (.tscn + .gd)
+  traffic/             traffic.gd, traffic_car.gd, civil_1.tscn, civil_2.tscn (véhicules civils)
+  tracks/              track_01 … track_05 (.tscn) : pistes, une par course
+  ui/                  main_menu, level_select, garage, results, options, credits, pause_menu (.tscn + .gd)
 tools/
   generate_sfx.gd      Générateur des sons placeholder (à lancer à la main)
   check_road_tiles.gd  Vérifie le catalogue de tuiles et la piste de chaque course
+  generate_tracks.gd   Retire les tuiles des pistes avec les règles de la course infinie
 ui/
   theme.tres           Thème global (taille de police 26)
 ```
@@ -81,16 +86,20 @@ ui/
 
 ```
 main_menu ──► level_select ──► race ──► results ──► race (rejouer)
-    │          (choix mise)      │          └──────► level_select (choix des courses / course suivante)
-    ├──► options                 └── pause_menu (superposé) ──► level_select
+    │          (choix mise)      │          ├──────► level_select (choix des courses / course suivante)
+    │               │            │          └──────► garage
+    │               └──► garage  └── pause_menu (superposé) ──► level_select
+    ├──► garage (Retour : main_menu ; ouvert ailleurs, Retour : level_select)
+    ├──► options
     └──► credits
 ```
 
 ### Boucle de jeu et argent
 
-- **Courses contre adversaire** (et contre-la-montre) : on choisit une mise dans `level_select`, entre `min_bet` et `max_bet` de la course. Elle est prise au « GO ! ». Gagner rend la mise doublée et débloque la course suivante. Perdre, abandonner ou recommencer après le départ fait perdre la mise.
+- **Course tuto** (`level_01`, contre-la-montre sans adversaire) : pas de mise, elle sert juste à débloquer la course suivante. Plus généralement, une course sans adversaire se lance sans mise (`LevelData.has_bet()`).
+- **Courses contre adversaire** : on choisit une mise dans `level_select`, entre `min_bet` et `max_bet` de la course. Elle est prise au « GO ! ». Gagner rend la mise doublée et débloque la course suivante. Perdre, abandonner ou recommencer après le départ fait perdre la mise.
 - **Course infinie** (dernier bouton de `level_select`, toujours ouvert) : c'est là qu'on gagne de l'argent. Chaque mètre rapporte des points, multipliés par la vitesse ([EndlessScore](#endlessscore--endless_scoregd)). La course finit en s'arrêtant sur une [place de parking](#places-de-parking--parkingspot) : on encaisse tout. Elle finit aussi sur un accident avec la [circulation](#circulation--scenestraffic), qui retire une partie des gains.
-- Les améliorations de la voiture débloquées par les victoires ne sont pas encore définies (`TODO` dans `GameState.register_result`).
+- **Garage** (menu principal, choix des courses, résultats) : l'argent achète des améliorations de la voiture ([UpgradeData](#upgradedata--dataupgrade_datagd)), niveau par niveau. Les victoires ouvrent les niveaux : 1 au départ, +1 par course gagnée au moins une fois (`GameState.upgrade_cap()`). La course utilise `GameState.get_player_car()`, la voiture de base avec les niveaux achetés.
 
 La scène de démarrage est `scenes/ui/main_menu.tscn`. Tous les changements de scène passent par `SceneManager.change_scene()`.
 
@@ -105,9 +114,11 @@ La scène de démarrage est `scenes/ui/main_menu.tscn`. Tous les changements de 
   | 1 | Pilote (`PlayerInput` / `AIDriver`) | `-1` |
   | 2 | Voitures (`Car`, `TrafficCar`) et circulation (`Traffic`) | `0` |
   | 3 | Course (`race.gd`) | `1` |
+  | 4 | Étape du moteur physique : `_integrate_forces` de chaque véhicule, puis chocs | — |
 
-  Le pilote écrit d'abord ses commandes. Les voitures les appliquent. La course lit ensuite les positions à jour, et c'est elle qui détecte les accidents et le stationnement.
-- **Coordonnées.** La ligne de départ est en `y = 0`. On avance vers les `y` négatifs : `position.y = -distance × 40`, car 1 mètre vaut 40 pixels (`Road.PX_PER_M`). En X, la voiture suit la spline de sa voie dans la tuile où elle se trouve.
+  Le pilote écrit d'abord ses commandes (accélérateur, frein, braquage). Le moteur physique déplace ensuite les véhicules (des `RigidBody2D`) selon le modèle de [LaneVehicle](#lanevehicle--lane_vehiclegd). Les chocs avec le joueur arrivent à la course par le signal `impact`.
+- **Coordonnées.** La ligne de départ est en `y = 0`. On avance vers les `y` négatifs : `distance = -position.y / 40`, car 1 mètre vaut 40 pixels (`Road.PX_PER_M`). La distance mesure l'avancée le long de la route, pas le chemin parcouru.
+- **Les voies** servent aux tuiles (raccords), à la circulation et à l'adversaire, qui les suivent en braquant. Le joueur conduit librement entre les murs de la route.
 
 ---
 
@@ -126,7 +137,10 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | Variable | Rôle |
 |---|---|
 | `levels: Array[LevelData]` | Liste ordonnée des courses (preload des 5 `.tres`). |
-| `player_car: CarData` | Voiture du joueur (`data/cars/player.tres`). |
+| `player_car: CarData` | Voiture du joueur sans améliorations (`data/cars/player.tres`). En course, utiliser `get_player_car()`. |
+| `upgrades: Array[UpgradeData]` | Améliorations vendues au garage, dans l'ordre d'affichage (preload des `.tres` de `data/upgrades/`). |
+| `won_levels: Array[int]` | Index des courses gagnées au moins une fois (sauvegardé). Une ancienne sauvegarde le déduit de `unlocked_count`. |
+| `upgrade_levels` | Dictionnaire `id d'amélioration → niveau acheté` (sauvegardé). |
 | `current_level_index` | Index de la course choisie. |
 | `endless_mode` | `true` pour une course infinie : route tirée au hasard, sans adversaire ni arrivée. Réglé par `level_select`. |
 | `unlocked_count` | Nombre de courses débloquées (1 au départ). |
@@ -135,7 +149,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `money` | Argent du joueur (sauvegardé). |
 | `bet` | Mise choisie pour la course en cours. Réglée par `level_select`, prise par `take_bet()`. |
 | `last_result` | Résultat de la dernière course, lu par l'écran de résultats. |
-| `master_volume`, `fullscreen` | Réglages. |
+| `master_volume`, `fullscreen`, `steering_assist` | Réglages, sauvegardés. `steering_assist` (aide à la conduite, active par défaut) : voir `PlayerInput`. |
 
 **Fonctions**
 
@@ -145,10 +159,15 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `current_level() -> LevelData` | Renvoie la course choisie. L'index est borné pour éviter un dépassement. |
 | `has_next_level() -> bool` | `true` s'il existe une course après la course choisie. |
 | `is_unlocked(index) -> bool` | `true` si la course `index` est débloquée. |
-| `can_afford(level) -> bool` | `true` si l'argent couvre la mise min de la course. |
+| `can_afford(level) -> bool` | `true` si la course est sans mise, ou si l'argent couvre sa mise min. |
 | `max_bet(level) -> int` | Mise max possible : `max_bet` de la course, borné par l'argent. |
-| `take_bet()` | Appelée par la course au « GO ! » : borne `bet` à l'argent disponible, le retire et sauvegarde. Abandonner ensuite ne le rend pas. |
-| `register_result(player_time, opponent_time, won)` | Appelée par la course à l'arrivée. Met à jour le record. En cas de victoire, rend la mise doublée et débloque la course suivante. Remplit `last_result` puis sauvegarde. |
+| `take_bet()` | Appelée par la course au « GO ! » : met `bet` à 0 si la course est sans mise (pas d'adversaire), sinon borne `bet` à l'argent disponible, le retire et sauvegarde. Abandonner ensuite ne le rend pas. |
+| `register_result(player_time, opponent_time, won)` | Appelée par la course à l'arrivée. Met à jour le record. En cas de victoire, rend la mise doublée, note la course dans `won_levels` (ouvre un niveau d'amélioration) et débloque la course suivante. Remplit `last_result` puis sauvegarde. |
+| `get_player_car() -> CarData` | Copie de `player_car` avec les niveaux achetés de chaque amélioration. |
+| `upgrade_level(upgrade) -> int` | Niveau acheté d'une amélioration (0 par défaut). |
+| `upgrade_cap() -> int` | Niveau max achetable : `1 + won_levels.size()`. |
+| `can_buy_upgrade(upgrade) -> bool` | Le niveau suivant existe, est ouvert par les victoires, et l'argent suffit. |
+| `buy_upgrade(upgrade) -> bool` | Paie et monte d'un niveau si `can_buy_upgrade()`, puis sauvegarde. |
 | `register_endless_result(points, distance, earnings, crash_loss, crashed)` | Appelée à la fin d'une course infinie. Ajoute les gains, met à jour le record de points, remplit `last_result` puis sauvegarde. |
 | `apply_settings()` | Règle le volume du bus audio principal et passe en plein écran ou en fenêtré si besoin. |
 | `save_game()` | Écrit la progression, l'argent et les réglages dans `user://save.cfg`. |
@@ -174,7 +193,9 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 
 `extends CanvasLayer`. Change de scène avec un fondu au noir. Il est sur le calque 100 et fonctionne même quand le jeu est en pause.
 
-**Constantes :** `MAIN_MENU`, `LEVEL_SELECT`, `RACE`, `RESULTS`, `OPTIONS`, `CREDITS` (chemins des scènes) et `FADE_TIME` (0,25 s).
+**Constantes :** `MAIN_MENU`, `LEVEL_SELECT`, `GARAGE`, `RACE`, `RESULTS`, `OPTIONS`, `CREDITS` (chemins des scènes) et `FADE_TIME` (0,25 s).
+
+**Variable :** `garage_back`, l'écran où revient le bouton Retour du garage.
 
 **Fonctions**
 
@@ -183,6 +204,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `_ready()` | Crée le `ColorRect` noir plein écran, transparent au départ. |
 | `change_scene(path)` | Fondu vers le noir, levée de la pause, changement de scène, puis fondu retour. Pendant le fondu, les clics sont bloqués et les nouveaux appels sont ignorés (`_busy`). |
 | `reload_scene()` | Recharge la scène courante. Sert au bouton « Recommencer » et à la touche R. |
+| `open_garage()` | Ouvre le garage. Règle `garage_back` : le menu principal si on en vient, sinon le choix des courses. |
 | `_fade_to(alpha)` | Tween de l'opacité du fondu. S'utilise avec `await`. |
 
 > Comme un appel pendant un fondu est ignoré, un bouton ne doit rien modifier d'autre avant d'appeler `change_scene`, ou le faire de façon idempotente. Voir le bouton « Course suivante » dans `results.gd`.
@@ -200,6 +222,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | Propriété | Rôle |
 |---|---|
 | `display_name`, `color` | Nom affiché et couleur de carrosserie (placeholder). |
+| `mass` | Masse du corps physique (kg, 1200 par défaut), appliquée par `Car.setup()`. Plus lourd accélère moins (`engine_accel × REFERENCE_MASS / mass`) mais se fait moins bousculer dans les chocs. |
 | `idle_rpm`, `max_rpm` | Ralenti et régime max (rupteur). |
 | `engine_accel` | Accélération en 1ʳᵉ au pic de couple (m/s²). C'est la « puissance » de la voiture. |
 | `torque_curve: Curve` | Couple selon le régime. En x : régime / régime max. En y : multiplicateur entre 0 et 1. |
@@ -228,32 +251,69 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `opponent: CarData` | Voiture adverse. Si elle est vide, la course est un contre-la-montre. |
 | `opponent_skill` | Niveau de l'IA, de 0 à 1. |
 | `target_time` | Temps à battre, en contre-la-montre uniquement. |
-| `min_bet`, `max_bet` | Mise min et max ($). Sans assez d'argent pour la mise min, la course est désactivée dans le menu. |
+| `min_bet`, `max_bet` | Mise min et max ($). Ignorées sans adversaire : la course se joue sans mise (`has_bet()`). Sans assez d'argent pour la mise min, la course est désactivée dans le menu. |
 | `traffic_density` | Pas encore utilisé : la circulation n'existe qu'en course infinie. |
 
 | Fonction | Description |
 |---|---|
 | `get_distance_m() -> float` | Distance de la course, lue sur la piste (écart entre les lignes de départ et d'arrivée). La piste est instanciée une fois, puis la valeur est gardée en cache. |
 
+### UpgradeData — `data/upgrade_data.gd`
+
+`class_name UpgradeData extends Resource`. Amélioration de la voiture du joueur, achetée niveau par niveau au garage.
+
+| Propriété | Rôle |
+|---|---|
+| `id` | Clé de sauvegarde (`GameState.upgrade_levels`). Ne plus la changer une fois le jeu distribué. |
+| `display_name`, `description` | Textes du garage. |
+| `stat` | Caractéristique de `CarData` modifiée (voir ci-dessous). |
+| `costs` | Prix de chaque achat ($), une entrée par niveau vendu. Le nombre d'entrées fixe le nombre d'achats : une amélioration peut en avoir moins que les autres. |
+| `steps` | Effet de chaque niveau vendu, une entrée par niveau. Les effets des niveaux achetés s'additionnent (`total`). |
+| `first_level` | Numéro du premier niveau vendu (1 par défaut). Les niveaux d'avant n'existent pas pour cette amélioration : avec 3, le premier achat est le niveau 3 et demande `GameState.upgrade_cap()` ≥ 3, soit 2 victoires. |
+
+Le n-ième achat (n à partir de 0) est le niveau `first_level + n`, ouvert quand `GameState.upgrade_cap()` l'atteint. `GameState.upgrade_levels` compte les achats, pas les numéros de niveau.
+
+| `stat` | Effet des niveaux achetés (`total` = somme de leurs `steps`) |
+|---|---|
+| `MASS` | `mass - total` (kg). |
+| `GEARBOX` | `total` rapports de plus, chacun dans la même progression que les deux derniers (vitesse du dernier × dernier / avant-dernier). Le nouveau rapport est plus long : plus de vitesse de pointe, moins de force. Les autres rapports ne changent pas. |
+| `SHIFT_WINDOW` | Zones de départ et de passage parfait élargies de `total` tr/min (moitié de chaque côté, bornées à `max_rpm`). |
+
+| Fonction | Description |
+|---|---|
+| `max_level() -> int` | Nombre d'achats possibles (`costs.size()`). |
+| `level_number(bought) -> int` | Numéro du niveau atteint après `bought` achats (0 sans achat). |
+| `next_level_number(bought) -> int` | Numéro du niveau vendu après `bought` achats, et donc `upgrade_cap()` qu'il demande. |
+| `next_cost(level) -> int` | Prix de l'achat suivant, -1 au max. |
+| `total(level) -> float` | Somme des `steps` des `level` premiers niveaux. |
+| `apply(car, level)` | Applique les niveaux à `car`, modifiée sur place (à dupliquer avant). |
+| `describe(base, level) -> String` | Effet affiché au garage, par exemple « Poids : 1200 kg ». |
+
 ### Fichiers .tres
 
 | Fichier | Contenu |
 |---|---|
 | `data/cars/torque_default.tres` | Courbe de couple partagée par toutes les voitures : 0,45 au ralenti, pic à 75 % du régime, 0,8 au rupteur. |
-| `data/cars/player.tres` | « Ta caisse », orange, 5 rapports. |
+| `data/cars/player.tres` | « Ta caisse », orange, 5 rapports, 1300 kg (les rivaux sont à 1200 kg). |
 | `data/cars/rival_rookie.tres` | « Le Rookie », bleu, moins puissant. |
 | `data/cars/rival_street.tres` | « Vipère », violet. |
 | `data/cars/rival_boss.tres` | « Le Boss », jaune, 6 rapports. |
 
 | Course | Titre | Piste | Distance | Adversaire | Mise |
 |---|---|---|---|---|---|
-| `level_01.tres` | Premier run | `track_01.tscn` | 402 m | Aucun : contre-la-montre en 13 s | 0 – 200 $ |
+| `level_01.tres` | Premier run (tuto) | `track_01.tscn` | 402 m | Aucun : contre-la-montre en 13 s | Sans mise |
 | `level_02.tres` | Le Rookie | `track_02.tscn` | 402 m | Rookie, niveau 0,4 | 100 – 400 $ |
 | `level_03.tres` | Boulevard de nuit | `track_03.tscn` | 402 m | Vipère, niveau 0,6 | 200 – 800 $ |
 | `level_04.tres` | Le demi-mile | `track_04.tscn` | 804 m | Vipère, niveau 0,75 | 400 – 1 500 $ |
 | `level_05.tres` | Le Boss du quartier | `track_05.tscn` | 804 m | Boss, niveau 0,9 | 800 – 3 000 $ |
 
-Les pistes actuelles sont provisoires : uniquement des lignes droites `road_2w`, départ à 720 px du bas.
+Les pistes sont générées par `tools/generate_tracks.gd` avec les règles de la course infinie (voir [Pistes](#pistes-posées-à-la-main--roadtrack)) : départ à 720 px du bas, tuiles tirées dans le catalogue.
+
+| Amélioration | `stat` | Effet de chaque niveau (`steps`) | Prix (`costs`) |
+|---|---|---|---|
+| `weight.tres` — Allègement | `MASS` | -100 / -50 / -50 / -25 / -25 kg (1300 → 1050 kg) | 150 / 300 / 600 / 1 200 / 2 400 $ |
+| `gearbox.tres` — Boîte de vitesses | `GEARBOX` | Niveau 3 seulement (`first_level` = 3) : swap 6 vitesses, +1 rapport (274 km/h max) | 2 000 $ |
+| `clutch.tres` — Embrayage | `SHIFT_WINDOW` | +50 / +50 / +50 / +20 / +20 tr/min | 150 / 300 / 600 / 1 000 / 1 600 $ |
 
 ---
 
@@ -264,20 +324,19 @@ Les pistes actuelles sont provisoires : uniquement des lignes droites `road_2w`,
 **Scène**
 
 ```
-Car (Node2D, car.gd)
-├─ Visual (Node2D)            ← suit le cap de la voie, s'incline pendant les changements de voie
+Car (RigidBody2D, car.gd, mass 1200)
+├─ Visual (Node2D)
 │  ├─ HeadLights, BrakeLights ← PointLight2D des phares et des feux
 │  ├─ Braking                 ← feux stop, visibles quand on freine
 │  ├─ body                    ← Sprite2D teinté par CarData.color
-│  ├─ body_details, tailLight
-│  └─ Hitbox (Area2D)         ← zone de collision, 62 × 168
-│     └─ CollisionShape2D
+│  └─ body_details, tailLight
+├─ Hitbox (CollisionShape2D)  ← carrosserie, 62 × 168
 └─ EngineAudio (Node2D, engine_audio.gd)   ← sons de la voiture
 ```
 
-`car.gd` utilise `Visual/body` (la couleur), `Visual/Braking` (feux stop) et `Visual/Hitbox`.
+`car.gd` utilise `Visual/body` (la couleur) et `Visual/Braking` (feux stop).
 
-**Script :** `class_name Car extends LaneVehicle`. Simule le moteur, la boîte de vitesses et l'avancée. Le suivi de voie vient de [LaneVehicle](#lanevehicle--lane_vehiclegd). La voiture ne lit aucune entrée elle-même : un nœud pilote enfant remplit `throttle` et `brake` à chaque frame et appelle les méthodes publiques.
+**Script :** `class_name Car extends LaneVehicle`. Le moteur et la boîte de vitesses donnent la vitesse d'avancée. Le moteur physique fait le reste : adhérence, braquage et chocs ([LaneVehicle](#lanevehicle--lane_vehiclegd)). La voiture ne lit aucune entrée elle-même : un nœud pilote enfant remplit `throttle`, `brake` et `steer` à chaque frame et appelle les méthodes publiques.
 
 **Signal :** `feedback(kind: Feedback)`, émis après un départ ou un passage de rapport.
 
@@ -301,20 +360,20 @@ Car (Node2D, car.gd)
 | `GOOD_SHIFT_MARGIN` | 800 tr/min sous la zone parfaite qui comptent encore comme « bien ». |
 | `FREE_REV_UP`, `FREE_REV_DOWN` | Vitesse de montée et de descente du régime avant le départ. |
 | `BRAKE_DECEL`, `COAST_DECEL` | Décélération au frein et quand on lâche l'accélérateur. |
+| `REVERSE_SPEED`, `REVERSE_ACCEL` | Marche arrière en gardant le frein à l'arrêt : 4 m/s max, 3 m/s². Utile pour se dégager d'un mur ou d'un obstacle. |
 
-**État public :** `data`, `throttle`, `brake`, `gear` (0 = 1ʳᵉ), `rpm`, `launched`, `finished`, plus ceux de `LaneVehicle` (`road`, `speed`, `distance`, `lane`, `hitbox`). `crash()` coupe aussi son `_physics_process` : la voiture reste figée, même au milieu d'un changement de voie.
+**État public :** `data`, `throttle`, `brake`, `gear` (0 = 1ʳᵉ), `rpm`, `launched`, `finished`, plus ceux de `LaneVehicle` (`road`, `steer`, `speed`, `distance`, `lane`…).
 
 **Fonctions publiques**
 
 | Fonction | Description |
 |---|---|
-| `setup(car_data, track, start_lane)` | Initialise la voiture : données, route, voie, régime au ralenti, position sur la ligne de départ et couleur de carrosserie. |
+| `setup(car_data, track, start_lane)` | Initialise la voiture : données, route, régime au ralenti, position sur la ligne de départ dans l'axe de sa voie, et couleur de carrosserie. |
 | `launch()` | Appelée au « GO ! ». Juge le départ selon le régime à cet instant et donne un multiplicateur de puissance temporaire. |
-| `finish()` | Marque la voiture comme arrivée : elle freine doucement et n'accepte plus de commandes. |
-| `crash()` | Accident avec la circulation : comme `finish()`, avec un arrêt net. |
+| `finish()` | Marque la voiture comme arrivée : elle freine doucement, roues droites, et n'accepte plus de commandes. |
+| `crash()` | Accident avec la circulation : la voiture est figée (`freeze`) telle quelle, pour qu'on voie le choc. |
 | `shift_up()` | Passe le rapport supérieur et juge le passage selon le régime. Ignorée avant le départ, après l'arrivée, pendant un passage en cours ou au dernier rapport. |
 | `shift_down()` | Rétrograde. Refusée si la vitesse dépasse la vitesse max du rapport inférieur, pour éviter un sur-régime. Coûte toujours 0,3 s sans puissance. |
-| `change_lane(direction)` | `-1` = gauche, `+1` = droite. Va à la voie voisine en sautant les voies superposées à cet endroit. Sans effet s'il n'y en a pas, ou hors de la course (avant le départ, après l'arrivée). |
 
 Effet de `launch()` selon le régime :
 
@@ -330,38 +389,54 @@ Un passage parfait avec `shift_up()` donne en plus un boost de × 1,2 pendant 0,
 
 | Fonction | Description |
 |---|---|
-| `_physics_process(delta)` | Boucle principale. Si la voiture a fini, elle force le frein. Ensuite elle appelle `_drive` (après le départ) ou `_free_rev` (avant), puis `_follow_lane` et allume les feux stop si on freine. |
+| `_physics_process(delta)` | Si la voiture a fini, force le frein et remet les roues droites. Avant le départ, appelle `_free_rev`. Allume les feux stop si on freine. |
+| `_update_speed(step)` | Appelée par `LaneVehicle` à chaque étape physique : `_drive` après le départ, vitesse nulle avant (freins serrés sur la ligne). |
 | `_free_rev(delta)` | Avant le départ, le régime suit l'accélérateur : ralenti à 0 %, rupteur à 100 %, avec une inertie. |
-| `_drive(delta)` | Physique de conduite, détaillée ci-dessous. |
+| `_drive(delta)` | Modèle moteur, détaillé ci-dessous. Part de la vitesse d'avancée réelle, chocs compris. |
 | `_set_power(mult, duration)` | Applique un multiplicateur de puissance temporaire (départ ou passage parfait). |
 
 Étapes de `_drive(delta)` :
 
 1. Décompte des minuteries de passage et de puissance.
-2. Calcul du régime : `vitesse / vitesse max du rapport × régime max`.
-3. Au rupteur, aucune puissance : l'aiguille rebondit.
-4. Sinon, hors passage de rapport, accélération : `engine_accel × gear_factor × couple(régime) × accélérateur × multiplicateur`.
-5. On retranche ensuite la traînée, le frein et la décélération en roue libre, puis on intègre la vitesse et la distance.
+2. En marche arrière (frein maintenu à l'arrêt), ou si un choc a repoussé la voiture en arrière : régime au ralenti, et vitesse vers `-REVERSE_SPEED × frein`, ou vers 0 dès qu'on accélère. On s'arrête là.
+3. Calcul du régime : `vitesse / vitesse max du rapport × régime max`.
+4. Au rupteur, aucune puissance : l'aiguille rebondit.
+5. Sinon, hors passage de rapport, accélération : `engine_accel × gear_factor × couple(régime) × accélérateur × multiplicateur`.
+6. On retranche ensuite la traînée, le frein et la décélération en roue libre, puis on intègre la vitesse.
+
+Le moteur physique reproduit exactement ce modèle : 402 m en 12,30 s pour le modèle seul, contre 12,28 s en course, avec des passages au début de la zone verte.
 
 ### LaneVehicle — `lane_vehicle.gd`
 
-`class_name LaneVehicle extends Node2D`. Base commune de `Car` et `TrafficCar` : un véhicule qui avance de `distance` mètres le long de la route en suivant la spline de sa voie. La scène doit avoir :
+`class_name LaneVehicle extends RigidBody2D`. Base commune de `Car` et `TrafficCar` : un véhicule vu de dessus, déplacé par le moteur physique. L'avant pointe vers les y négatifs (rotation 0 = vers le haut). La scène doit avoir une ou plusieurs `CollisionShape2D` en enfants directs : la carrosserie. On la dessine un peu plus petite que le sprite, pour qu'un choc se voie toujours à l'écran. Elle fait 62 × 168 dans `car.tscn` (sprite de 68 × 175) , 62 × 145 dans `civil_1.tscn` et 62 × 173 dans `civil_2.tscn`. Menu Débogage → Formes de collision visibles pour la voir en jeu.
 
-- un nœud `Visual`, orienté selon la voie ;
-- une `Area2D` `Visual/Hitbox` avec une ou plusieurs `CollisionShape2D` : la zone de collision. Elle est sous `Visual`, donc elle tourne avec le véhicule (cap de la voie et inclinaison). On la dessine dans l'éditeur, un peu plus petite que le sprite, pour qu'un accident se voie toujours à l'écran. Elle fait 62 × 168 dans `car.tscn` et `traffic_car.tscn`, pour un sprite de 68 × 175.
+Au `_ready`, le corps est réglé pour une vue de dessus : pas de gravité, pas d'amortissement (les vitesses sont gérées ici), pas de mise en veille, contacts signalés. La masse (`mass`) se règle dans la scène : elle décide qui pousse qui.
 
-Les voitures ne sont pas déplacées par le moteur physique : leur position vient de la route. L'`Area2D` sert seulement à la détection, et `monitoring` est coupé, puisque les contacts sont demandés directement à l'espace physique. Menu Débogage → Formes de collision visibles pour les voir en jeu.
+**À chaque étape physique** (`_integrate_forces`) :
 
-**Constantes :** `LANE_CHANGE_SPEED` (450 px/s, vitesse latérale), `LEAN_ANGLE` (0,15 rad, inclinaison visuelle pendant un changement de voie).
+1. **Chocs :** l'écart entre la vitesse laissée à l'étape précédente et celle rendue par le moteur physique mesure le choc. Au-dessus de `IMPACT_MIN` (1 m/s), `impact(other, delta_v)` est émis pour chaque corps touché.
+2. **Mesures :** vitesse d'avancée (`speed`), glissement latéral, `distance` et voie la plus proche (`lane`).
+3. **Avancée :** la sous-classe calcule la nouvelle vitesse d'avancée (`_update_speed`).
+4. **Adhérence :** le glissement latéral est freiné jusqu'à `grip`. Un choc plus fort pousse la voiture de côté, ou la fait partir en travers.
+5. **Braquage :** `steer` donne une vitesse de rotation. Elle est nulle à l'arrêt et pleine à partir de `STEER_FULL_SPEED` (8 m/s), puis diminue avec la vitesse (÷ (1 + vitesse / `STEER_FALLOFF_SPEED`)). La rotation réelle la rejoint à `STEER_RESPONSE`, ce qui stabilise aussi la voiture après un choc qui l'a fait tourner.
 
-**Propriétés :** `hitbox` (l'`Area2D`), `hitbox_shapes` (ses `CollisionShape2D`), `hitbox_size` (taille de la zone dans le repère de la route, sans rotation, lue au `_ready` : la circulation s'en sert pour garder ses distances), `road`, `speed` (m/s), `distance` (m depuis la ligne de départ), `lane`.
+| Propriété | Rôle |
+|---|---|
+| `grip` (export) | Décélération latérale max que les pneus encaissent (20 m/s²). |
+| `steer_rate` (export) | Vitesse de rotation à plein braquage, à basse vitesse (1,6 rad/s). |
+| `steer` | Braquage, -1 (gauche) à +1 (droite), rempli par le pilote. |
+| `speed` | Vitesse d'avancée (m/s), négative en marche arrière. |
+| `distance` | Avancée depuis la ligne de départ, le long de la route (m). |
+| `way` | Voies suivies : `ANY` (pilotes, toutes les voies, en montant), `UP` ou `DOWN` (civils, seulement les voies de ce sens ; `DOWN` roule vers le bas). |
+| `lane` | Voie la plus proche, à cette étape (du sens `way`). Les indices sont propres à chaque tuile. |
+| `hitbox_shapes`, `hitbox_size` | Formes de la carrosserie, et leur taille sans rotation : la circulation s'en sert pour garder ses distances. |
 
 | Fonction | Description |
 |---|---|
-| `get_touching() -> Array[LaneVehicle]` | Véhicules dont la zone touche la nôtre, à leur position actuelle. Interroge l'espace physique (`intersect_shape`), car `get_overlapping_areas()` voit le contact 2 frames trop tard. |
-| `_place(track, start_lane, start_distance)` | Pose le véhicule sur une voie, à une distance donnée de la ligne de départ. |
-| `_switch_lane(direction) -> bool` | Passe sur la voie voisine en sautant les voies superposées. Renvoie `false` s'il n'y en a pas. |
-| `_follow_lane(delta)` | Place le véhicule en Y selon `distance`, et en X sur la spline de sa voie, plus l'écart `_lane_offset` d'un changement de voie en cours, qui se résorbe à `LANE_CHANGE_SPEED`. Oriente `Visual` selon le cap de la voie, avec une inclinaison selon l'écart restant. En entrant dans une nouvelle tuile, reprend la voie la plus proche, car les indices de voie sont propres à chaque tuile. |
+| `lane_steer() -> float` | Braquage pour suivre sa voie : vise le point de la voie à `LANE_LOOKAHEAD_TIME` (0,5 s) de route devant, dans son sens de marche, et au moins `LANE_LOOKAHEAD_MIN` (200 px), via `Road.lane_x_ahead`. Sert à l'adversaire et aux civils. |
+| `up_sign() -> float` | +1 si le véhicule roule vers le haut, -1 en sens inverse (`way == DOWN`). |
+| `_place(track, start_lane, start_distance)` | Pose le véhicule à l'arrêt sur une voie, dans son axe et tourné dans son sens de marche, à une distance donnée de la ligne de départ. |
+| `_update_speed(step)` | À remplacer : nouvelle valeur de `speed`. |
 
 ### PlayerInput — `player_input.gd`
 
@@ -370,7 +445,8 @@ Les voitures ne sont pas déplacées par le moteur physique : leur position vien
 | Fonction | Description |
 |---|---|
 | `_ready()` | Met la priorité physique à `-1` pour passer avant la voiture. |
-| `_physics_process(delta)` | Copie la force des actions `accelerate` et `brake` dans la voiture (analogique à la manette). Sur appui, appelle `shift_up`, `shift_down` ou `change_lane(±1)`. |
+| `_physics_process(delta)` | Copie la force des actions `accelerate` et `brake` dans la voiture (analogique à la manette). `lane_left` / `lane_right` donnent le braquage (`steer`) : analogique au stick, plein tant que la touche est enfoncée au clavier. Direction au neutre et `GameState.steering_assist` actif, braque avec `_assist_steer()`. Sur appui, appelle `shift_up` ou `shift_down`. |
+| `_assist_steer() -> float` | Aide à la conduite : braquage qui réaligne la voiture vers le haut (sens de la course), proportionnel à l'écart d'angle (`ASSIST_STEER_GAIN` = 3 par rad), inversé en marche arrière. |
 
 ### AIDriver — `ai_driver.gd`
 
@@ -379,10 +455,10 @@ Les voitures ne sont pas déplacées par le moteur physique : leur position vien
 | Fonction | Description |
 |---|---|
 | `_ready()` | Priorité physique `-1`. |
-| `_physics_process(delta)` | Avant le départ, choisit une fois un régime de départ visé et dose l'accélérateur pour le maintenir. Après le départ, accélère à fond et passe le rapport en atteignant son régime visé (au plus tard 200 tr/min avant le rupteur), puis vise un nouveau régime. |
+| `_physics_process(delta)` | Avant le départ, choisit une fois un régime de départ visé et dose l'accélérateur pour le maintenir. Après le départ, accélère à fond, braque pour suivre sa voie (`lane_steer()`) et passe le rapport en atteignant son régime visé (au plus tard 200 tr/min avant le rupteur), puis vise un nouveau régime. |
 | `_aim(zone_min, zone_max) -> float` | Renvoie un régime visé : le centre de la zone plus une erreur aléatoire de `(1 - skill) × 1500` au maximum. |
 
-L'IA ne change jamais de voie et ne freine jamais.
+L'IA reste sur sa voie et ne freine jamais. Le joueur peut la pousser : poussée hors de sa voie, elle y revient.
 
 ### EngineAudio — `engine_audio.gd`
 
@@ -442,6 +518,7 @@ Race (Node2D, race.gd)
 │  └─ AIDriver
 ├─ Player (car.tscn)
 │  └─ PlayerInput
+├─ Background (CanvasLayer -100)  ← fond noir, fixe à l'écran
 ├─ Camera2D
 └─ UI (CanvasLayer)
    ├─ HUD (hud.tscn)
@@ -452,20 +529,28 @@ Race (Node2D, race.gd)
 **Script :** prépare la course à partir de `GameState.current_level()`, ou une course infinie si `GameState.endless_mode`. Gère le compte à rebours et la fin de course, puis envoie vers les résultats.
 
 - **Course de niveau** : la mise est prise au « GO ! », la course finit à la ligne d'arrivée.
-- **Course infinie** : `level` vaut `null` et `road.finish_distance` vaut `INF`. La circulation est lancée et le score compté à chaque frame. La course finit à l'arrêt sur une `ParkingSpot`, ou sur un accident (hitbox du joueur contre celle d'un véhicule civil).
+- **Course infinie** : `level` vaut `null` et `road.finish_distance` vaut `INF`. La circulation est lancée et le score compté à chaque frame. La course finit à l'arrêt sur une `ParkingSpot`, ou sur un accident : un choc avec un véhicule civil qui change la vitesse du joueur d'au moins `crash_speed_kmh`. En dessous, « FROTTEMENT » s'affiche, sans conséquence. Les murs et les obstacles ne causent jamais d'accident.
 
 **Machine à états :** `COUNTDOWN` → `RACING` → `FINISHED`.
+
+**Voies de départ :** choisies par position. L'adversaire prend la voie montante la plus proche du centre (`Road.nearest_lane(0, 0, Way.UP)`) et le joueur celle à sa gauche (`Road.next_lane`), en sens inverse sur une route à deux voies. Seul (course infinie), le joueur part sur la voie montante.
 
 **Constantes**
 
 | Constante | Rôle |
 |---|---|
-| `PLAYER_LANE` / `OPPONENT_LANE` | Voies de départ : 0 et 1. |
-| `CAMERA_LEAD` | La caméra regarde 200 px devant le joueur, qui est donc affiché vers le bas de l'écran. |
+| `CAMERA_LEAD` | Le joueur est affiché 220 px d'écran sous le centre, quel que soit le zoom : la caméra regarde `CAMERA_LEAD / zoom` px devant lui. |
+| `ZOOM_RATE` | Vitesse (3 par s) à laquelle le zoom rejoint sa valeur visée, pour suivre la vitesse sans à-coups. |
 | `RESULTS_DELAY` | Attente de 2,5 s entre l'arrivée et l'écran de résultats. |
 | `OPPONENT_VOLUME_DB` | Volume du son de l'adversaire (-4 dB), pour que le joueur entende surtout son propre moteur. |
 | `ENDLESS_START` | Connecteur de la première tuile en course infinie (`&"2v"`). |
 | `PARKED_SPEED` | Sous 0,3 m/s, la voiture est considérée à l'arrêt sur une place de parking. |
+| `COLOR_SCRAPE` | Couleur du message « FROTTEMENT ». |
+
+**Exports :**
+
+- `crash_speed_kmh` (15 km/h) : variation de vitesse du joueur, dans un choc avec un civil, à partir de laquelle c'est un accident.
+- `zoom_stopped` (1,1), `zoom_fast` (0,4), `zoom_fast_kmh` (100 km/h) : zoom de la caméra à l'arrêt et à `zoom_fast_kmh` ou plus. Entre les deux, il suit la vitesse du joueur (en avant comme en arrière).
 
 
 **Fonctions**
@@ -473,17 +558,19 @@ Race (Node2D, race.gd)
 | Fonction | Description |
 |---|---|
 | `_ready()` | Priorité physique `1`, pour passer après les voitures. Construit la route (`build_endless()` ou `build_track()` avec la piste de la course) et configure les voitures. S'il n'y a pas d'adversaire (contre-la-montre ou course infinie), supprime `Opponent`. En course infinie, lance `Traffic`. Règle le niveau de l'IA, initialise le HUD et lance le compte à rebours. |
-| `_process(delta)` | Met à jour la caméra. |
+| `_process(delta)` | Met à jour la caméra (`_update_camera(delta)`). |
 | `_physics_process(delta)` | Fait avancer le chrono une fois la course lancée. Détecte l'arrivée de l'adversaire, puis celle du joueur, qui termine la course. En course infinie, appelle `_update_endless()`. |
 | `_unhandled_input(event)` | Touche `restart` (R) : recharge la course. Après le « GO ! », la mise ou les gains en cours sont perdus. |
 | `_on_go()` | Reçu au « GO ! » : passe en `RACING`, prend la mise (`GameState.take_bet()`, course de niveau seulement) et appelle `launch()` sur les voitures. Abandonner pendant le compte à rebours ne coûte donc rien. |
 | `_finish_race()` | Passe en `FINISHED`, décide de la victoire et affiche « VICTOIRE ! » ou « PERDU... ». Après le délai, appelle `GameState.register_result()` puis change de scène vers les résultats. L'enregistrement attend la fin du délai pour prendre en compte un adversaire qui arrive juste après. |
-| `_update_endless()` | Ajoute les mètres de la frame au score et met à jour le HUD. Ensuite, si le joueur touche un véhicule civil, les deux s'arrêtent net et la course finit (accident). Sinon, si le joueur est arrêté sur une place de parking, la course finit aussi. |
+| `_update_endless()` | Ajoute au score les mètres gagnés vers l'avant (reculer ne compte pas) et met à jour le HUD. Si le joueur est arrêté sur une place de parking, la course finit. |
+| `_on_player_impact(other, delta_v)` | Reçu (en différé) quand le joueur percute quelque chose. Contre un civil : « FROTTEMENT » sous `crash_speed_kmh`, accident au-dessus. Les deux véhicules sont alors figés (`crash()`), et `_end_endless(true)` est appelée. |
 | `_is_parked() -> bool` | `true` si le centre du joueur est dans une `ParkingSpot` (groupe `parking_spots`). |
-| `_end_endless(crashed)` | Passe en `FINISHED`. Parking : affiche « GARÉ ! » avec le gain, et passe aux résultats après le délai. Accident : fige la circulation, dessine en rouge les boîtes des deux véhicules et leur zone de contact, et attend la touche Entrée pour passer aux résultats. Espace et le bouton A, qui passent les rapports, ne comptent pas. Appelle ensuite `GameState.register_endless_result()`. |
+| `_end_endless(crashed)` | Passe en `FINISHED`. Parking : affiche « GARÉ ! » avec le gain, et passe aux résultats après le délai. Accident : fige la circulation, sort les autres civils de la simulation (ils restent en place), dessine en rouge les carrosseries des deux véhicules, et attend la touche Entrée pour passer aux résultats. Espace et le bouton A, qui passent les rapports, ne comptent pas. Appelle ensuite `GameState.register_endless_result()`. |
 | `_draw_hitboxes()` | Après un accident, dessine en rouge transparent les zones de collision des deux véhicules : la zone de contact apparaît plus foncée. |
 | `_crossing_time(car) -> float` | Instant exact du passage de la ligne, interpolé dans la frame, pour départager deux voitures arrivées dans la même frame. |
-| `_update_camera()` | Centre la caméra sur l'axe de la route, au-dessus du joueur. |
+| `_update_camera(delta)` | Rapproche le zoom de `_target_zoom()` et centre la caméra sur l'axe de la route, au-dessus du joueur. |
+| `_target_zoom() -> float` | Zoom visé à la vitesse actuelle du joueur, entre `zoom_stopped` et `zoom_fast`. |
 
 Le joueur gagne si :
 
@@ -502,24 +589,29 @@ Une tuile tirée au hasard entre toujours par le connecteur de sortie de la pré
 **Constantes :**
 
 - `PX_PER_M` (40) : échelle mètres → pixels, utilisée partout.
-- `LANE_WIDTH` (128 px) : sert pour l'inclinaison des voitures, la largeur de la ligne de départ en course infinie, et pour savoir si deux voies sont distinctes.
+- `LANE_WIDTH` (128 px) : largeur de la ligne de départ en course infinie, et écart qui distingue deux voies.
 - `FRONT_MARGIN_M` (250 m) : route construite après l'arrivée.
-- `ENDLESS_BACK` (720 px), `ENDLESS_AHEAD` (2000 px), `ENDLESS_BEHIND` (800 px) : en course infinie, route sous la ligne de départ, route préparée devant la caméra et route gardée derrière elle.
+- `ENDLESS_BACK` (720 px) : en course infinie, route sous la ligne de départ.
+- `ENDLESS_AHEAD` (1 700 px), `ENDLESS_BEHIND` (500 px) : en course infinie, route préparée au-dessus du haut de l'écran et gardée sous son bas. Le haut et le bas de l'écran suivent le zoom (`visible_half_height()`). `ENDLESS_AHEAD` doit rester plus grand que `Traffic.DESPAWN_AHEAD`.
 
 **Variables :** `tile_set: RoadTileSet` (réglé dans `race.tscn` sur `data/roads/road_tiles.tres`), `finish_distance` (lu sur la piste, `INF` en course infinie).
 
+**Export :** `edge_x` (640 px). Deux murs invisibles (`WorldBoundaryShape2D`) à cette distance de l'axe, pour ne pas sortir de l'écran. Les tuiles peuvent avoir leurs propres murs (`StaticBody2D`) en plus.
+
 | Fonction | Description |
 |---|---|
-| `build_track(scene)` | Pose une piste faite à la main, puis la prolonge au hasard. |
+| `build_track(scene)` | Pose une piste faite à la main, puis la prolonge au hasard. La piste est empilée et placée avant d'entrer dans l'arbre : les corps physiques des tuiles (obstacles) gardent la position qu'ils ont en entrant dans la simulation. |
 | `build_endless(start)` | Commence une route infinie par le connecteur `start` et pose une ligne de départ à la largeur des voies. |
 | `_process(delta)` | Course infinie seulement : ajoute des tuiles devant la caméra et libère celles qui sont derrière. |
 | `lane_count_at(y) -> int` | Nombre de voies de la tuile à cette hauteur. |
 | `lane_x(lane, y) -> float` | Position X d'une voie à la hauteur y, lue sur sa spline. |
-| `lane_x_ahead(lane, y, ahead) -> float` | Position X de la voie `ahead` px plus loin. D'une tuile à l'autre, on reprend la voie la plus proche, comme une voiture. Sert à la circulation pour voir venir les voies qui se referment. |
-| `lane_heading(lane, y) -> float` | Angle de la voie par rapport à la verticale, pour orienter les voitures. |
+| `lane_way(lane, y) -> RoadTile.Way` | Sens de circulation d'une voie (`UP` ou `DOWN`). |
+| `lane_x_ahead(lane, y, ahead) -> float` | Position X de la voie `ahead` px plus loin : vers le haut si `ahead` > 0, vers le bas s'il est négatif. D'une tuile à l'autre, on reprend la voie la plus proche du même sens, comme une voiture. Sert au suivi de voie (`LaneVehicle.lane_steer`) et à la circulation pour voir venir les voies qui se referment. |
+| `lane_heading(lane, y) -> float` | Angle de la voie par rapport à la verticale (vers le haut), pour orienter les voitures. `_place` ajoute un demi-tour en sens inverse. |
 | `tile_at(y) -> RoadTile` | Tuile qui contient y : la plus proche si y est hors de la route, `null` s'il n'y a aucune tuile. |
-| `nearest_lane(x, y) -> int` | Voie la plus proche de x à cette hauteur. |
-| `next_lane(lane, direction, y) -> int` | Voie la plus proche dans la direction donnée, en ignorant celles qui sont superposées (écart inférieur à une demi-voie). Se base sur les X, donc l'ordre des voies dans la tuile ne compte pas. |
+| `nearest_lane(x, y, way = ANY) -> int` | Voie de sens `way` la plus proche de x à cette hauteur (tous sens confondus s'il n'y en a aucune dans ce sens). |
+| `next_lane(lane, direction, y) -> int` | Voie voisine à gauche (-1) ou à droite (+1). Sert à placer les voitures au départ. |
+| `visible_half_height(camera) -> float` (statique) | Demi-hauteur du monde visible à l'écran (px), selon le zoom. Sert aussi à `Traffic`. |
 | `_extend_to(y)` | Ajoute des tuiles tirées au hasard jusqu'à dépasser y. S'arrête avec une erreur si aucune tuile n'entre par le connecteur attendu. |
 
 Les tuiles tirées au hasard sont rangées sous un nœud placé avant la piste, pour que les lignes de départ et d'arrivée de la piste restent dessinées par-dessus.
@@ -542,7 +634,7 @@ Les tuiles tirées au hasard sont rangées sous un nœud placé avant la piste, 
 
 ### Places de parking — `ParkingSpot`
 
-`scenes/roads/parking/parking_spot.tscn` (`parking_spot.gd`, `@tool`), à instancier dans une tuile. S'y arrêter, le centre de la voiture dans le rectangle, termine la course infinie et encaisse les gains. Les voitures ne quittent pas les voies : la place doit être **posée sur une voie**, par exemple une voie qui s'écarte sur le bas-côté puis revient. Sinon, l'éditeur affiche un avertissement sur la place.
+`scenes/roads/parking/parking_spot.tscn` (`parking_spot.gd`, `@tool`), à instancier dans une tuile. S'y arrêter, le centre de la voiture dans le rectangle, termine la course infinie et encaisse les gains. Le joueur conduit librement : elle peut être n'importe où, sur le bas-côté par exemple.
 
 | Propriété | Rôle |
 |---|---|
@@ -561,15 +653,15 @@ Freiner de 200 km/h à 0 prend environ 130 m : une place se prépare de loin, et
 
 **`traffic.gd` (`Traffic`)** : nœud de `race.tscn`, actif seulement après `start(road, player)`, appelé en course infinie. Il doit rester à l'origine, comme la route.
 
-- **Apparition :** un véhicule tous les `spacing_m` mètres (± 50 %) parcourus par la caméra, `SPAWN_AHEAD` (1 100 px) au-dessus d'elle, hors de l'écran. La voie est tirée au hasard, parmi celles où aucun véhicule ne se trouve à moins de `SPAWN_CLEARANCE`.
-- **Libération :** un véhicule à plus de `DESPAWN_BEHIND` (900 px) derrière la caméra, ou à plus de `DESPAWN_AHEAD` (1 900 px) devant elle, est libéré.
-- **Suivi :** chaque véhicule reçoit une vitesse max (`speed_limit`) pour ne pas rentrer dans un véhicule dont le centre est devant le sien, joueur compris. Il en tient compte dans quatre cas :
+- **Apparition :** un véhicule tous les `spacing_m` mètres (± 50 %) parcourus par la caméra, `SPAWN_AHEAD` (700 px) au-dessus du haut de l'écran. Le haut et le bas de l'écran suivent le zoom (`Road.visible_half_height()`). La voie est tirée au hasard, parmi celles où aucun véhicule ne se trouve à moins de `SPAWN_CLEARANCE`. Sur une voie `Down`, le véhicule roule vers le bas, en sens inverse.
+- **Libération :** un véhicule à plus de `DESPAWN_BEHIND` (500 px) sous le bas de l'écran, ou à plus de `DESPAWN_AHEAD` (1 500 px) au-dessus du haut, est libéré.
+- **Suivi :** chaque véhicule reçoit une vitesse max (`speed_limit`) pour ne pas rentrer dans un véhicule dont le centre est devant le sien dans son sens de marche, joueur compris. La vitesse de celui de devant est prise dans ce sens : un véhicule qui arrive en face (le joueur sur la voie en sens inverse) compte en négatif, et le civil freine jusqu'à s'arrêter à `SAFE_GAP_M` devant lui, pour se laisser esquiver. Il en tient compte dans quatre cas :
   - le véhicule est sur sa voie ;
   - il est assez près sur le côté pour le toucher ;
   - il est sur la voie qu'il va rejoindre ;
-  - il se rabat sur sa voie.
+  - il se rabat sur sa voie (seulement s'il roule dans le même sens).
 
-  Les voies sont regardées `LOOKAHEAD` (900 px) plus loin, pour voir venir celles qui se referment. À hauteur égale, celui de derrière recule (`BACK_OFF_RATE`), donc deux véhicules ne s'attendent jamais l'un l'autre. Le joueur, lui, ne cède à personne : c'est à lui d'éviter.
+  Les voies sont regardées `LOOKAHEAD` (900 px) plus loin, pour voir venir celles qui se referment. À hauteur égale, celui de derrière recule (`BACK_OFF_RATE`), donc deux véhicules ne s'attendent jamais l'un l'autre. Le joueur, lui, ne cède à personne : c'est à lui d'éviter. Ce suivi gère la vitesse. Les chocs, eux, sont réels : les véhicules se poussent, et un civil poussé hors de sa voie y revient en braquant.
 
 | Export | Rôle |
 |---|---|
@@ -579,12 +671,24 @@ Freiner de 200 km/h à 0 prend environ 130 m : une place se prépare de loin, et
 | Fonction | Description |
 |---|---|
 | `start(road, player)` | Active la circulation (si `cars` n'est pas vide). |
-| `hit(vehicle) -> TrafficCar` | Véhicule civil dont la zone de collision touche celle de `vehicle` (`get_touching()`), ou `null`. |
 | `get_cars() -> Array[TrafficCar]` | Véhicules civils en vie. |
 
-**`traffic_car.gd` (`TrafficCar extends LaneVehicle`)** : véhicule civil. Il roule à une vitesse de croisière tirée entre `min_speed_kmh` et `max_speed_kmh` (40 à 80 km/h), sans dépasser `speed_limit`. Il accélère à 3 m/s² et freine à 10 m/s². `body_colors` donne les teintes possibles du sprite `Visual/body`, une tirée au hasard. `crash()` l'arrête net.
+**`traffic_car.gd` (`TrafficCar extends LaneVehicle`)** : véhicule civil (`RigidBody2D`, masse 1 300). Il suit sa voie (`lane_steer()`) à une vitesse de croisière tirée entre `min_speed_kmh` et `max_speed_kmh` (30 à 50 km/h), ou entre `oncoming_min_speed_kmh` et `oncoming_max_speed_kmh` (20 à 35 km/h) en sens inverse, sans dépasser `speed_limit`. Son sens (`way`) est celui de la voie où il apparaît. Il accélère à 3 m/s² et freine à 10 m/s². `body_colors` donne les teintes possibles du sprite `Visual/body`, une tirée au hasard. `crash()` le fige tel quel.
 
-**`traffic_car.tscn`** : placeholder, la voiture de course réduite à 90 % et teintée. Pour un nouveau modèle, voir [Ajouter du contenu](#ajouter-du-contenu).
+**`civil_1.tscn`, `civil_2.tscn`** : les modèles de véhicules civils (racine `TrafficCar`). `Traffic` en tire un au hasard, à chances égales, dans sa liste `cars` (réglée dans `race.tscn`) à chaque apparition. Pour un nouveau modèle, voir [Ajouter du contenu](#ajouter-du-contenu).
+
+### Obstacles — `scenes/roads/props/`
+
+`obstacle.gd` (`Obstacle extends RigidBody2D`) : obstacle de trottoir, à poser dans une tuile (par exemple sous `Decor`). La voiture qui le percute ralentit selon la masse de l'obstacle, sans jamais causer d'accident. Percuté, il est projeté sur le côté (`knock_side_speed`, `knock_spin`) et ne touche plus rien pendant `knock_time` (0,8 s), le temps de « voler ». Sans ça, une voiture bien droite le pousserait devant elle sur des centaines de mètres.
+
+| Scène | Masse | Effet mesuré |
+|---|---|---|
+| `cone.tscn` | 15 | À peine sensible. |
+| `trash_bin.tscn` | 150 | Environ -14 km/h, percutée vers 150 km/h. |
+
+Les visuels sont des `Polygon2D` placeholder. Pour un obstacle fixe (lampadaire, borne), un `StaticBody2D` suffit : il arrête net la voiture, sans accident.
+
+
 
 ### Tuiles de route — `scenes/roads/`
 
@@ -595,12 +699,14 @@ Road2Way0 (Node2D, road_tile.gd)
 ├─ Decor (Node2D)        ← sprites, props… libre
 │  └─ Sprite2D
 └─ Lanes (Node2D)
-   ├─ Lane0 (Path2D)     ← une spline par voie, dans n'importe quel ordre
-   └─ Lane1 (Path2D)
+   ├─ Up (Node2D)       ← voies vers le haut, comme la course
+   │  └─ Lane1 (Path2D) ← une spline par voie, dans n'importe quel ordre
+   └─ Down (Node2D)     ← voies en sens inverse (circulation vers le bas)
+      └─ Lane0 (Path2D)
 ```
 
 - **Origine au centre du bord bas.** La tuile va de y = 0 (entrée) à y = -`length` (sortie). La largeur d'écran est 1280 px, donc x va de -640 à 640.
-- **Voies** : chaque `Path2D` sous `Lanes` part de y = 0, finit à y = -`length` et monte tout du long. Le nombre de voies est fixe dans une tuile : pour ouvrir ou fermer une voie, on superpose deux splines à un bout.
+- **Voies** : chaque `Path2D` est rangée sous `Lanes/Up` ou `Lanes/Down` selon son sens de circulation. Elle part de y = 0, finit à y = -`length` et ne redescend jamais (elle peut être tracée dans un sens ou dans l'autre : seul le nœud parent donne le sens). Le nombre de voies est fixe dans une tuile : pour ouvrir ou fermer une voie, on superpose deux splines à un bout.
 - Les problèmes de construction apparaissent en avertissement sur le nœud racine dans l'éditeur (rafraîchi toutes les 0,5 s).
 
 | Propriété | Rôle |
@@ -612,17 +718,19 @@ Road2Way0 (Node2D, road_tile.gd)
 
 | Fonction | Description |
 |---|---|
-| `lane_count() -> int` | Nombre de voies. |
+| `lane_count() -> int` | Nombre de voies (`Up` puis `Down`). |
+| `lane_way(lane) -> Way` | Sens d'une voie : `Way.UP` ou `Way.DOWN` (`Way.ANY` sert aux recherches qui acceptent les deux). |
+| `closest_lane(x, y, way = ANY) -> int` | Voie de sens `way` la plus proche de x à la hauteur locale y. |
 | `lane_x(lane, y) -> float` | X d'une voie à la hauteur locale y, par recherche dichotomique dans les points de la spline. |
-| `lane_profile(y) -> PackedFloat32Array` | X distincts des voies à cette hauteur, triés. Les voies superposées comptent une fois. Sert à comparer les raccords. |
-| `get_problems() -> PackedStringArray` | Pas de voie, spline qui ne commence pas en 0 ou ne finit pas en -`length`, spline qui redescend. |
+| `lane_profile(y, way = ANY) -> PackedFloat32Array` | X distincts des voies de ce sens à cette hauteur, triés. Les voies superposées comptent une fois. Sert à comparer les raccords. |
+| `get_problems() -> PackedStringArray` | Pas de voie, `Path2D` rangée directement sous `Lanes` (ni `Up` ni `Down`), spline qui ne commence pas en 0 ou ne finit pas en -`length`, spline qui redescend. |
 
 **`data/road_tile_set.gd` (`RoadTileSet`)** : catalogue, avec `tiles: Array[PackedScene]`.
 
 | Fonction | Description |
 |---|---|
 | `pick(connector, rng) -> PackedScene` | Tire une tuile dont `entry` vaut `connector`, selon les poids. `null` s'il n'y en a aucune. Les connecteurs sont lus une fois par scène, puis gardés en cache. |
-| `check() -> PackedStringArray` | Problèmes de chaque tuile, voies qui ne tombent pas aux mêmes X pour un même connecteur, connecteurs de sortie qu'aucune tuile ne prend en entrée (la route s'y arrêterait). |
+| `check() -> PackedStringArray` | Problèmes de chaque tuile, voies qui ne tombent pas aux mêmes X pour un même connecteur (sens par sens : une voie montante ne se raccorde jamais à une voie en sens inverse), connecteurs de sortie qu'aucune tuile ne prend en entrée (la route s'y arrêterait). |
 
 ### Pistes posées à la main — `RoadTrack`
 
@@ -661,6 +769,12 @@ Track01 (Node2D, road_track.gd)
 
 ```
 godot --headless --path . --script res://tools/check_road_tiles.gd
+```
+
+**Régénérer les pistes** avec les règles de la course infinie : la première tuile entre par `&"2v"` (`ENDLESS_START` de `race.gd`), puis chaque tuile est tirée dans `road_tiles.tres`, selon les poids, parmi celles qui entrent par la sortie de la précédente, jusqu'à dépasser l'arrivée. Chaque piste de `data/levels/` garde son uid, son nom et sa distance. Le départ est à `Road.ENDLESS_BACK` (720 px) du bas, et les lignes couvrent toutes les voies à leur hauteur. Sans graine, le tirage change à chaque lancement ; la graine utilisée est affichée, pour refaire le même tirage :
+
+```
+godot --headless --path . --script res://tools/generate_tracks.gd [-- graine]
 ```
 
 ### hud.tscn / hud.gd (`RaceHUD`)
@@ -741,24 +855,42 @@ Tous ces écrans sont des `Control` plein écran. Leurs boutons ont des noms uni
 
 | Fonction | Description |
 |---|---|
-| `_ready()` | Branche les boutons Jouer (choix de course), Options, Crédits et Quitter. Le bouton Quitter est caché dans la version web, où quitter n'a pas de sens. |
+| `_ready()` | Branche les boutons Jouer (choix de course), Garage, Options, Crédits et Quitter. Le bouton Quitter est caché dans la version web, où quitter n'a pas de sens. |
 
 ### level_select.tscn / level_select.gd
 
-Liste des courses, générée à partir de `GameState.levels`, suivie du bouton de course infinie (toujours ouvert). L'argent est affiché sous le titre (`%Money`). Une course reste verrouillée tant que la précédente n'est pas gagnée, et désactivée sans assez d'argent pour sa mise min. Choisir une course ouvre le choix de la mise (`%BetPanel`) à la place de la liste.
+Liste des courses, générée à partir de `GameState.levels`, suivie du bouton de course infinie (toujours ouvert). L'argent est affiché sous le titre (`%Money`). Une course reste verrouillée tant que la précédente n'est pas gagnée, et désactivée sans assez d'argent pour sa mise min. Choisir une course ouvre le choix de la mise (`%BetPanel`) à la place de la liste ; une course sans adversaire (le tuto) n'a pas de mise et se lance directement.
 
 | Fonction | Description |
 |---|---|
 | `_ready()` | Branche le panneau de mise, affiche l'argent, crée un bouton par course dans `%LevelList` puis celui de la course infinie. Donne le focus au dernier mode joué, ou à la course infinie si cette course est désactivée. |
 | `_unhandled_input(event)` | `ui_cancel` ferme le choix de la mise. |
-| `_make_level_button(index) -> Button` | Crée le bouton d'une course : numéro, titre, distance (lue sur la piste), record éventuel. Le bouton est désactivé avec la mention « (pas de piste) », « (verrouillée) » ou « (mise min …) » s'il y a lieu. Affiche la description au survol et au focus. |
-| `_make_endless_button() -> Button` | Crée le bouton « ∞ Course infinie », avec le record de points, et sa description. |
-| `_show_description(level)` | Affiche dans `%Description` le texte de la course, le défi (adversaire ou temps à battre) et la fourchette de mise. |
+| `_make_level_button(index) -> Button` | Crée le bouton d'une course : numéro, titre et distance (lue sur la piste), rien d'autre. Désactivé si `_blocked_reason()` donne une raison ; une course verrouillée a en plus un cadenas à droite (`textures/ui/lock.svg`). Affiche la description au survol et au focus. |
+| `_make_endless_button() -> Button` | Crée le bouton « ∞ Course infinie » et branche sa description. |
+| `_make_button(text) -> Button` | Bouton de largeur fixe (`BUTTON_SIZE`) : un texte trop long finit par « … » au lieu d'élargir la liste et de faire déborder l'écran. |
+| `_blocked_reason(index) -> String` | Pourquoi la course ne peut pas être lancée (pas de piste, verrouillée, pas assez d'argent pour la mise min), `""` sinon. |
+| `_show_description(index)` | Affiche dans `%Description` le texte de la course, l'adversaire (ou le temps à battre), la mise (ou « Sans mise »), le record et `_blocked_reason()`. |
+| `_show_endless_description()` | Description de la course infinie, avec le record de points. |
+| `_on_level_pressed(index)` | Course avec mise : ouvre le choix de la mise. Sans mise : met `GameState.bet` à 0 et lance la course. |
 | `_open_bet(index)` | Mémorise la course choisie et ouvre le choix de la mise. `%BetSlider` va de la mise min à `GameState.max_bet()`, par pas de 10 $, et part de la dernière mise jouée. |
 | `_close_bet()` | Revient à la liste. |
 | `_on_bet_changed(value)` | Met à jour `%BetLabel` et rappelle les règles dans `%Description`. |
-| `_on_bet_confirmed()` | « Parier et courir » : enregistre la mise dans `GameState.bet`, désactive le mode infini et lance la course. |
+| `_on_bet_confirmed()` | « Parier et courir » : enregistre la mise dans `GameState.bet` et lance la course. |
+| `_start_level()` | Désactive le mode infini et lance la scène de course. |
 | `_start_endless()` | Active le mode infini et lance la scène de course. |
+
+Le bouton `%GarageButton` ouvre le garage ; il est caché pendant le choix de la mise.
+
+### garage.tscn / garage.gd
+
+Achat des améliorations (`GameState.upgrades`). Sous le titre : l'argent (`%Money`) et le niveau max ouvert par les victoires (`%Unlock`). Un bouton par amélioration dans `%UpgradeList` : nom, niveaux (■ acheté, □ restant) et prix du suivant, ou « MAX », avec un cadenas à droite si les victoires n'ouvrent pas encore le niveau suivant. L'activer achète le niveau suivant. `%Description` montre le texte de l'amélioration, la valeur actuelle → suivante, et ce qui manque (argent ou victoires). `%Feedback` confirme ou refuse l'achat. Retour (ou `ui_cancel`) va à `SceneManager.garage_back`.
+
+| Fonction | Description |
+|---|---|
+| `_ready()` | Crée les boutons, remplit l'écran, donne le focus au premier. |
+| `_refresh()` | Met à jour l'argent, le niveau ouvert, le texte des boutons et la description. |
+| `_select(upgrade)` | Affiche la description de l'amélioration (au focus et au survol). |
+| `_on_upgrade_pressed(upgrade)` | Achète le niveau suivant via `GameState.buy_upgrade()`. |
 
 ### results.tscn / results.gd
 
@@ -767,21 +899,22 @@ Liste des courses, générée à partir de `GameState.levels`, suivie du bouton 
 | Élément | Rôle |
 |---|---|
 | `_next_level_index` | Index de la course suivante, calculé une seule fois à la création. Un double appui sur « Course suivante » ne peut donc pas sauter de course. |
-| `_ready()` | Remplit l'écran selon le mode (fonctions ci-dessous), affiche l'argent (`%Money`), branche les boutons et donne le focus au premier bouton utilisable. |
-| `_show_level(result)` | Course de niveau. Affiche le titre (« VICTOIRE ! » en vert ou « DÉFAITE » en rouge), le nom de la course, le temps du joueur, le temps de l'adversaire (ou le temps à battre), le record (avec « NOUVEAU RECORD ! » s'il y a lieu) et la mise gagnée ou perdue (`%Gain`). « Course suivante » n'apparaît qu'après une victoire, s'il reste une course. « Rejouer » reprend la même mise, bornée à l'argent restant. Sans assez d'argent pour la mise min, il est désactivé (« Pas assez d'argent »). |
+| `_ready()` | Remplit l'écran selon le mode (fonctions ci-dessous), affiche l'argent (`%Money`), branche les boutons (dont Garage) et donne le focus au premier bouton utilisable. |
+| `_show_level(result)` | Course de niveau. Affiche le titre (« VICTOIRE ! » en vert ou « DÉFAITE » en rouge), le nom de la course, le temps du joueur, le temps de l'adversaire (ou le temps à battre), le record (avec « NOUVEAU RECORD ! » s'il y a lieu) et la mise gagnée ou perdue (`%Gain`). « Course suivante » n'apparaît qu'après une victoire, s'il reste une course. « Rejouer » reprend la même mise, bornée à l'argent restant (course sans mise : rejoue sans mise). Sans assez d'argent pour la mise min, il est désactivé (« Pas assez d'argent »). |
 | `_show_endless(result)` | Course infinie. Affiche « GARÉ ! » ou « ACCIDENT ! », la distance, le score, le record de points et le gain, avec la somme perdue dans l'accident s'il y a lieu. |
 | `_on_next_pressed()` | Passe à la course suivante et ouvre le choix des courses, pour choisir la mise. |
 | `_time_text(seconds) -> String` | Formate un temps, ou affiche « — » si le temps est négatif (pas de temps). |
 
 ### options.tscn / options.gd
 
-Réglages : volume, plein écran, et rappel des contrôles (texte fixe dans la scène).
+Réglages : volume, plein écran, aide à la conduite, et rappel des contrôles (texte fixe dans la scène).
 
 | Fonction | Description |
 |---|---|
 | `_ready()` | Initialise les contrôles avec les valeurs de `GameState` et les branche. |
 | `_on_volume_changed(value)` | Applique le volume immédiatement. |
 | `_on_fullscreen_toggled(enabled)` | Bascule le plein écran immédiatement. |
+| `_on_assist_toggled(enabled)` | Active ou coupe l'aide à la conduite. |
 | `_on_back_pressed()` | Sauvegarde puis retourne au menu. |
 
 ### credits.tscn / credits.gd
@@ -820,6 +953,8 @@ Définie dans `project.godot`. Toutes les touches utilisent le **code physique**
 | `shift_down` | Maj gauche / Q (A en AZERTY) | X (Carré), LB |
 | `pause` | Échap / P | Start |
 | `restart` | R | Back / Select |
+
+`lane_left` / `lane_right` braquent : leur nom date des changements de voie. À renommer (`steer_left` / `steer_right`) dans les paramètres du projet, Godot fermé, puis dans `player_input.gd`.
 
 ---
 
@@ -860,22 +995,29 @@ Les paramètres se trouvent en haut du script : régimes et brillance des boucle
 3. L'ajouter à la liste `levels` dans `autoload/game_state.gd`. L'ordre de la liste est l'ordre de déblocage.
 4. Lancer `tools/check_road_tiles.gd`.
 
+Pour une piste tirée au hasard plutôt que posée à la main : faire les étapes 2 et 3 avec une copie d'une piste existante, puis lancer `tools/generate_tracks.gd` (attention : il régénère aussi toutes les autres pistes).
+
+**Une nouvelle amélioration**
+
+1. Dupliquer un `.tres` de `data/upgrades/`, lui donner un `id` unique et régler `stat`, `costs` et `steps` (une entrée par niveau dans les deux).
+2. L'ajouter à la liste `upgrades` dans `autoload/game_state.gd` (ordre d'affichage au garage).
+
 **Une nouvelle tuile de route**
 
-1. Dupliquer une scène de `scenes/roads/`, ou créer un `Node2D` avec `road_tile.gd`, un nœud `Decor` et un nœud `Lanes`.
-2. Régler `length`, puis tracer une `Path2D` par voie sous `Lanes`, de y = 0 à y = -`length`.
+1. Dupliquer une scène de `scenes/roads/`, ou créer un `Node2D` avec `road_tile.gd`, un nœud `Decor` et un nœud `Lanes` avec deux enfants `Up` et `Down`.
+2. Régler `length`, puis tracer une `Path2D` par voie de y = 0 à y = -`length`, sous `Lanes/Up` (vers le haut) ou `Lanes/Down` (sens inverse).
 3. Régler `entry` et `exit`. Une nouvelle famille de raccords (par exemple `&"3v"`) a besoin d'au moins une tuile qui y entre, sinon la route s'arrête.
-4. Pour qu'elle soit tirée au hasard (course infinie et prolongement des pistes), l'ajouter à `tiles` dans `data/roads/road_tiles.tres`, puis lancer `tools/check_road_tiles.gd`. Pour les pistes à la main, il suffit de l'instancier sous `Tiles`.
+4. Pour qu'elle soit tirée au hasard (course infinie et prolongement des pistes), l'ajouter à `tiles` dans `data/roads/road_tiles.tres`, puis lancer `tools/check_road_tiles.gd` (il signale aussi les tuiles de `scenes/roads/` oubliées dans le catalogue). Pour les pistes à la main, il suffit de l'instancier sous `Tiles`.
 
-**Une tuile avec places de parking**
+**Une tuile avec places de parking et obstacles**
 
-1. Dans une tuile, tracer une voie qui s'écarte de la route puis la rejoint : deux splines superposées en bas qui se séparent, puis se superposent à nouveau en haut.
-2. Instancier `scenes/roads/parking/parking_spot.tscn` sur cette voie. Un avertissement s'affiche si aucune voie ne passe dans la place.
+1. Instancier `scenes/roads/parking/parking_spot.tscn` dans une tuile, par exemple sur le bas-côté.
+2. Poser des obstacles (`scenes/roads/props/`) sur les trottoirs, et des `StaticBody2D` pour les murs des bâtiments si besoin.
 3. Ajouter la tuile au catalogue avec un `weight` assez bas pour que les places restent rares.
 
 **Un nouveau véhicule civil**
 
-1. Dupliquer `scenes/traffic/traffic_car.tscn`, remplacer les sprites sous `Visual`, redessiner la forme de `Visual/Hitbox` sur le nouveau sprite, puis régler les vitesses et `body_colors` (vide = garder la couleur des sprites).
+1. Dupliquer un `scenes/traffic/civil_N.tscn` existant (le nommer `civil_<N+1>.tscn`), remplacer les sprites sous `Visual`, redessiner la `CollisionShape2D` `Hitbox` sur le nouveau sprite, puis régler la masse (`mass`), les vitesses et `body_colors` (vide = garder la couleur des sprites).
 2. L'ajouter à la liste `cars` du nœud `Traffic` dans `race.tscn`.
 
 **Une nouvelle voiture adverse**
@@ -892,6 +1034,8 @@ Les paramètres se trouvent en haut du script : régimes et brillance des boucle
 - **Gains de la course infinie :** les exports du nœud `EndlessScore` dans `race.tscn`.
 - **Densité de circulation :** `spacing_m` du nœud `Traffic`. Vitesse des civils : exports de chaque scène de véhicule.
 - **Mises :** `min_bet` / `max_bet` de chaque course, `STARTING_MONEY` dans `game_state.gd`.
+- **Conduite :** `grip` et `steer_rate` sur la racine de `car.tscn` (et de chaque véhicule civil), constantes `STEER_*` de `lane_vehicle.gd`.
+- **Gravité des chocs :** `crash_speed_kmh` du nœud `Race`, masses des véhicules et des obstacles.
 
 **Remplacer les graphismes placeholder**
 

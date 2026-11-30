@@ -3,5 +3,6 @@
 [ext_resource type="Script" uid="uid://dtw7a8sext614" path="res://scenes/roads/lines/race_line.gd" id="1_line"]
 
 [node name="FinishLine" type="Node2D" unique_id=402180955]
+self_modulate = Color(1, 1, 1, 0.50980395)
 script = ExtResource("1_line")
 kind = 1

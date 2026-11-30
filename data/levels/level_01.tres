@@ -9,5 +9,3 @@ title = "Premier run"
 description = "Personne en face, juste toi et le chrono. Passe les rapports quand l'aiguille est dans la zone verte."
 track = ExtResource("3_track")
 target_time = 13.0
-min_bet = 0
-max_bet = 200

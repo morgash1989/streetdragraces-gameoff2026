@@ -1,19 +1,9 @@
 [gd_scene format=3 uid="uid://yb2o11n026l7"]
 
 [ext_resource type="Script" uid="uid://ngrj04vas0ht" path="res://scenes/roads/road_tile.gd" id="1_3fve1"]
-[ext_resource type="Texture2D" uid="uid://dbnbl2d70y8is" path="res://textures/roads/road_4w4w.jpg" id="2_qc153"]
-
-[sub_resource type="Curve2D" id="Curve2D_lane0"]
-_data = {
-"points": PackedVector2Array(0, 0, 0, 0, -64, 0, 0, 0, 0, 0, -64, -720)
-}
-point_count = 2
-
-[sub_resource type="Curve2D" id="Curve2D_aberb"]
-_data = {
-"points": PackedVector2Array(0, 0, 0, 0, -194, 0, 0, 0, 0, 0, -194, -719)
-}
-point_count = 2
+[ext_resource type="Texture2D" uid="uid://dug8sgtxqvhs" path="res://textures/roads/road_4w.png" id="2_hhr1f"]
+[ext_resource type="Texture2D" uid="uid://cpoq4rs52lvlp" path="res://textures/decors/sidewalk.png" id="2_rcbih"]
+[ext_resource type="PackedScene" uid="uid://buq0ynyc8yxyp" path="res://scenes/roads/buildings/building.tscn" id="4_lf630"]
 
 [sub_resource type="Curve2D" id="Curve2D_lane1"]
 _data = {
@@ -27,28 +17,81 @@ _data = {
 }
 point_count = 2
 
+[sub_resource type="Curve2D" id="Curve2D_lane0"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -64, -720, 0, 0, 0, 0, -64, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_aberb"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -194, -719, 0, 0, 0, 0, -194, 0)
+}
+point_count = 2
+
 [node name="Road2Way0" type="Node2D" unique_id=2120026128]
 script = ExtResource("1_3fve1")
 entry = &"4v"
 exit = &"4v"
-weight = 2.0
+weight = 4.0
 
 [node name="Decor" type="Node2D" parent="." unique_id=1062275215]
 
+[node name="sidewalk" type="Sprite2D" parent="Decor" unique_id=1759974824]
+texture_repeat = 2
+position = Vector2(0, -360)
+texture = ExtResource("2_rcbih")
+region_enabled = true
+region_rect = Rect2(0, 0, 2880, 720)
+
 [node name="Sprite2D" type="Sprite2D" parent="Decor" unique_id=847665213]
 position = Vector2(0, -360)
-texture = ExtResource("2_qc153")
+texture = ExtResource("2_hhr1f")
+
+[node name="building bloc" type="Node2D" parent="Decor" unique_id=1023558662]
+
+[node name="Building2" parent="Decor/building bloc" unique_id=1268193614 instance=ExtResource("4_lf630")]
+position = Vector2(-759.00006, -263)
+scale = Vector2(0.75, 0.75)
+
+[node name="Building3" parent="Decor/building bloc" unique_id=1952806108 instance=ExtResource("4_lf630")]
+position = Vector2(-712.00006, -458)
+scale = Vector2(0.75, 0.75)
+
+[node name="Building" parent="Decor/building bloc" unique_id=1955724526 instance=ExtResource("4_lf630")]
+position = Vector2(-845.00006, -357)
+scale = Vector2(0.5, 0.5)
+
+[node name="building bloc2" type="Node2D" parent="Decor" unique_id=1259145283]
+position = Vector2(0, -720)
+rotation = 3.1415927
+
+[node name="Building2" parent="Decor/building bloc2" unique_id=177762299 instance=ExtResource("4_lf630")]
+position = Vector2(-759.00006, -263)
+scale = Vector2(0.75, 0.75)
+
+[node name="Building3" parent="Decor/building bloc2" unique_id=2101322533 instance=ExtResource("4_lf630")]
+position = Vector2(-712.00006, -458)
+scale = Vector2(0.75, 0.75)
+
+[node name="Building" parent="Decor/building bloc2" unique_id=735830889 instance=ExtResource("4_lf630")]
+position = Vector2(-845.00006, -357)
+scale = Vector2(0.5, 0.5)
 
 [node name="Lanes" type="Node2D" parent="." unique_id=1707896400]
 
-[node name="Lane0" type="Path2D" parent="Lanes" unique_id=871647995]
-curve = SubResource("Curve2D_lane0")
+[node name="Up" type="Node2D" parent="Lanes" unique_id=1170334873]
 
-[node name="Lane2" type="Path2D" parent="Lanes" unique_id=59412874]
-curve = SubResource("Curve2D_aberb")
-
-[node name="Lane1" type="Path2D" parent="Lanes" unique_id=1776619227]
+[node name="Lane1" type="Path2D" parent="Lanes/Up" unique_id=1776619227]
 curve = SubResource("Curve2D_lane1")
 
-[node name="Lane3" type="Path2D" parent="Lanes" unique_id=1846165424]
+[node name="Lane3" type="Path2D" parent="Lanes/Up" unique_id=1846165424]
 curve = SubResource("Curve2D_ku3aa")
+
+[node name="Down" type="Node2D" parent="Lanes" unique_id=1717436266]
+
+[node name="Lane0" type="Path2D" parent="Lanes/Down" unique_id=871647995]
+curve = SubResource("Curve2D_lane0")
+
+[node name="Lane2" type="Path2D" parent="Lanes/Down" unique_id=59412874]
+curve = SubResource("Curve2D_aberb")

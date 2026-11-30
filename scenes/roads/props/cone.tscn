@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://cwvhb4dw2jo5n"]
+
+[ext_resource type="Script" uid="uid://dldljap5dqbja" path="res://scenes/roads/props/obstacle.gd" id="1_obstacle"]
+[ext_resource type="Texture2D" uid="uid://bes0hlhdahyei" path="res://textures/props/cone.png" id="2_iwbhy"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_cone"]
+
+[node name="Cone" type="RigidBody2D" unique_id=1034646097]
+mass = 15.0
+linear_damp_mode = 1
+linear_damp = 4.0
+angular_damp_mode = 1
+angular_damp = 4.0
+script = ExtResource("1_obstacle")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=14611244]
+shape = SubResource("CircleShape2D_cone")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1586854256]
+texture = ExtResource("2_iwbhy")

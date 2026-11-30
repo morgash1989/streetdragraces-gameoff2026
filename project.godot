@@ -28,7 +28,7 @@ SceneManager="*res://autoload/scene_manager.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="viewport"
-window/stretch/scale_mode="integer"
+window/stretch/aspect="expand"
 
 [dotnet]
 
@@ -36,7 +36,7 @@ project/assembly_name="Street Drag Races"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/yard/plugin.cfg")
+enabled=PackedStringArray("res://addons/better_packedscenes_inspector/plugin.cfg", "res://addons/yard/plugin.cfg")
 
 [gui]
 

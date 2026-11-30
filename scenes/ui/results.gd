@@ -17,6 +17,7 @@ func _ready() -> void:
 	%NextButton.pressed.connect(_on_next_pressed)
 	%RetryButton.pressed.connect(SceneManager.change_scene.bind(SceneManager.RACE))
 	%MenuButton.pressed.connect(SceneManager.change_scene.bind(SceneManager.LEVEL_SELECT))
+	%GarageButton.pressed.connect(SceneManager.open_garage)
 	if %NextButton.visible:
 		%NextButton.grab_focus()
 	elif not %RetryButton.disabled:
@@ -47,7 +48,9 @@ func _show_level(result: Dictionary) -> void:
 
 	# La course suivante passe par le choix des courses, pour choisir la mise.
 	%NextButton.visible = won and GameState.has_next_level()
-	if GameState.can_afford(level):
+	if not level.has_bet():
+		GameState.bet = 0
+	elif GameState.can_afford(level):
 		GameState.bet = clampi(GameState.bet, level.min_bet, GameState.max_bet(level))
 		if GameState.bet > 0:
 			%RetryButton.text = "Rejouer (%s)" % GameState.format_money(GameState.bet)

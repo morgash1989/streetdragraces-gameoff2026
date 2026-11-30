@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bdnvmn7j4kpit"]
 
-[ext_resource type="Script" path="res://scenes/ui/level_select.gd" id="1_select"]
+[ext_resource type="Script" uid="uid://cefvd3amdr6ck" path="res://scenes/ui/level_select.gd" id="1_select"]
 
-[node name="LevelSelect" type="Control"]
+[node name="LevelSelect" type="Control" unique_id=1201612572]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +11,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_select")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=1890758204]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,17 +19,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=6774367]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/VBox"]
+[node name="Title" type="Label" parent="Center/VBox" unique_id=600367433]
 layout_mode = 2
 theme_override_font_sizes/font_size = 56
 text = "CHOISIS TA COURSE"
 horizontal_alignment = 1
 
-[node name="Money" type="Label" parent="Center/VBox"]
+[node name="Money" type="Label" parent="Center/VBox" unique_id=1417411940]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
@@ -37,58 +37,74 @@ theme_override_font_sizes/font_size = 30
 text = "Argent : 0 $"
 horizontal_alignment = 1
 
-[node name="LevelList" type="VBoxContainer" parent="Center/VBox"]
+[node name="Columns" type="HBoxContainer" parent="Center/VBox" unique_id=877716400]
+layout_mode = 2
+theme_override_constants/separation = 48
+
+[node name="Left" type="VBoxContainer" parent="Center/VBox/Columns" unique_id=1359572812]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LevelList" type="VBoxContainer" parent="Center/VBox/Columns/Left" unique_id=1487109992]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BetPanel" type="VBoxContainer" parent="Center/VBox"]
+[node name="BetPanel" type="VBoxContainer" parent="Center/VBox/Columns/Left" unique_id=779283534]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BetLabel" type="Label" parent="Center/VBox/BetPanel"]
+[node name="BetLabel" type="Label" parent="Center/VBox/Columns/Left/BetPanel" unique_id=1531859228]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Mise : 0 $"
 horizontal_alignment = 1
 
-[node name="BetSlider" type="HSlider" parent="Center/VBox/BetPanel"]
+[node name="BetSlider" type="HSlider" parent="Center/VBox/Columns/Left/BetPanel" unique_id=22133856]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(620, 40)
 layout_mode = 2
 step = 10.0
 
-[node name="BetButtons" type="HBoxContainer" parent="Center/VBox/BetPanel"]
+[node name="BetButtons" type="HBoxContainer" parent="Center/VBox/Columns/Left/BetPanel" unique_id=1057431104]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="BetButton" type="Button" parent="Center/VBox/BetPanel/BetButtons"]
+[node name="BetButton" type="Button" parent="Center/VBox/Columns/Left/BetPanel/BetButtons" unique_id=754755421]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 56)
 layout_mode = 2
 text = "Parier et courir"
 
-[node name="CancelButton" type="Button" parent="Center/VBox/BetPanel/BetButtons"]
+[node name="CancelButton" type="Button" parent="Center/VBox/Columns/Left/BetPanel/BetButtons" unique_id=1966559036]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 56)
 layout_mode = 2
 text = "Annuler"
 
-[node name="Description" type="Label" parent="Center/VBox"]
+[node name="GarageButton" type="Button" parent="Center/VBox/Columns/Left" unique_id=1460338217]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(620, 90)
+custom_minimum_size = Vector2(320, 56)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
-theme_override_font_sizes/font_size = 22
-autowrap_mode = 3
+size_flags_horizontal = 4
+text = "Garage"
 
-[node name="BackButton" type="Button" parent="Center/VBox"]
+[node name="BackButton" type="Button" parent="Center/VBox/Columns/Left" unique_id=1810501621]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 56)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Retour"
+
+[node name="Description" type="Label" parent="Center/VBox/Columns" unique_id=542254316]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+size_flags_vertical = 1
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3

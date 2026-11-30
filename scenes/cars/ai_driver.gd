@@ -1,7 +1,7 @@
 class_name AIDriver
 extends Node
-## Pilote IA de la voiture parente. Plus skill est proche de 1, plus le départ
-## et les passages de rapport tombent au bon régime.
+## Pilote IA de la voiture parente. Suit sa voie, à fond. Plus skill est proche de 1, plus
+## le départ et les passages de rapport tombent au bon régime.
 
 ## Erreur max (tr/min) sur le régime visé quand skill = 0.
 const MAX_RPM_ERROR := 1500.0
@@ -28,6 +28,7 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	car.throttle = 1.0
+	car.steer = car.lane_steer()
 	if car.gear >= car.data.gear_count() - 1:
 		return
 	if _shift_rpm < 0.0:

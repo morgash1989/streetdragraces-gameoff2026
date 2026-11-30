@@ -8,7 +8,16 @@
 [ext_resource type="PackedScene" uid="uid://c0nwsxpv6sv1v" path="res://scenes/roads/2ways/road_2w_cross_left.tscn" id="6_es7sy"]
 [ext_resource type="PackedScene" uid="uid://diiebol41oqur" path="res://scenes/roads/2ways/road_2w_cross_right.tscn" id="7_7kb0e"]
 [ext_resource type="PackedScene" uid="uid://blgwksq34w7cf" path="res://scenes/roads/connection/road_4w2w.tscn" id="8_mn5sy"]
+[ext_resource type="PackedScene" uid="uid://hbweu2hprgml" path="res://scenes/roads/4ways/road_4w_cross.tscn" id="9_4wcross"]
+[ext_resource type="PackedScene" uid="uid://cbxf4vifko58y" path="res://scenes/roads/2ways/road_2w_p_bL.tscn" id="10_pbL"]
+[ext_resource type="PackedScene" uid="uid://c17ueoet6q7jt" path="res://scenes/roads/2ways/road_2w_p_bLR.tscn" id="11_pbLR"]
+[ext_resource type="PackedScene" uid="uid://fcxf2l35hckb" path="res://scenes/roads/2ways/road_2w_p_bR.tscn" id="12_pbR"]
+[ext_resource type="PackedScene" uid="uid://c8vtnuv3ggjax" path="res://scenes/roads/2ways/road_2w_p_cL.tscn" id="13_pcL"]
+[ext_resource type="PackedScene" uid="uid://qg1k6j7g502q" path="res://scenes/roads/2ways/road_2w_p_cLR.tscn" id="14_pcLR"]
+[ext_resource type="PackedScene" uid="uid://cf5wqhu6wp24f" path="res://scenes/roads/2ways/road_2w_p_cR.tscn" id="15_pcR"]
+[ext_resource type="PackedScene" uid="uid://c7v81326wtdaq" path="res://scenes/roads/2ways/road_2w_p_fLR.tscn" id="16_pfLR"]
+[ext_resource type="PackedScene" uid="uid://boy6l6bptjqyo" path="res://scenes/roads/2ways/road_2w_p_tLR.tscn" id="17_ptLR"]
 
 [resource]
 script = ExtResource("1_script")
-tiles = Array[PackedScene]([ExtResource("2_2way0"), ExtResource("3_ooidf"), ExtResource("4_78eyq"), ExtResource("5_mn5sy"), ExtResource("6_es7sy"), ExtResource("7_7kb0e"), ExtResource("8_mn5sy")])
+tiles = Array[PackedScene]([ExtResource("2_2way0"), ExtResource("3_ooidf"), ExtResource("4_78eyq"), ExtResource("5_mn5sy"), ExtResource("6_es7sy"), ExtResource("7_7kb0e"), ExtResource("8_mn5sy"), ExtResource("9_4wcross"), ExtResource("10_pbL"), ExtResource("11_pbLR"), ExtResource("12_pbR"), ExtResource("13_pcL"), ExtResource("14_pcLR"), ExtResource("15_pcR"), ExtResource("16_pfLR"), ExtResource("17_ptLR")])

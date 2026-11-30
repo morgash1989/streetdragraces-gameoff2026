@@ -2,7 +2,8 @@ extends Node
 ## Progression, argent, sauvegarde et réglages. Autoload : GameState.
 ## Économie : les courses contre adversaire se jouent sur une mise (GameState.bet), prise au
 ## « GO ! » et rendue doublée en cas de victoire. La course infinie rapporte de l'argent selon
-## la distance et la vitesse, pour se refaire.
+## la distance et la vitesse, pour se refaire. L'argent s'investit au garage (UpgradeData) :
+## chaque course gagnée ouvre un niveau d'amélioration de plus à l'achat.
 
 const SAVE_PATH := "user://save.cfg"
 const STARTING_MONEY := 300
@@ -14,7 +15,14 @@ var levels: Array[LevelData] = [
 	preload("res://data/levels/level_04.tres"),
 	preload("res://data/levels/level_05.tres"),
 ]
+## Voiture du joueur sans améliorations. En course, utiliser get_player_car().
 var player_car: CarData = preload("res://data/cars/player.tres")
+## Améliorations vendues au garage, dans l'ordre d'affichage.
+var upgrades: Array[UpgradeData] = [
+	preload("res://data/upgrades/weight.tres"),
+	preload("res://data/upgrades/gearbox.tres"),
+	preload("res://data/upgrades/clutch.tres"),
+]
 
 var current_level_index := 0
 ## Course infinie : route tirée au hasard, sans adversaire ni arrivée.
@@ -22,6 +30,10 @@ var endless_mode := false
 var unlocked_count := 1
 var best_times := {}  # index de course -> meilleur temps (s)
 var best_endless_score := 0
+## Index des courses gagnées au moins une fois.
+var won_levels: Array[int] = []
+## Niveau acheté de chaque amélioration : id -> niveau (absente = 0).
+var upgrade_levels := {}
 var money := STARTING_MONEY
 ## Mise choisie pour la course en cours, prise par take_bet().
 var bet := 0
@@ -30,6 +42,8 @@ var last_result := {}
 
 var master_volume := 1.0
 var fullscreen := false
+## Aide à la conduite : la voiture du joueur se réaligne quand la direction est au neutre.
+var steering_assist := true
 
 
 func _ready() -> void:
@@ -50,7 +64,7 @@ func is_unlocked(index: int) -> bool:
 
 
 func can_afford(level: LevelData) -> bool:
-	return money >= level.min_bet
+	return not level.has_bet() or money >= level.min_bet
 
 
 ## Mise max possible pour cette course avec l'argent actuel.
@@ -59,8 +73,9 @@ func max_bet(level: LevelData) -> int:
 
 
 ## Prend la mise au départ. Abandonner ou recommencer ensuite la fait perdre.
+## Sans adversaire, il n'y a pas de mise.
 func take_bet() -> void:
-	bet = clampi(bet, 0, money)
+	bet = clampi(bet, 0, money) if current_level().has_bet() else 0
 	money -= bet
 	save_game()
 
@@ -72,7 +87,8 @@ func register_result(player_time: float, opponent_time: float, won: bool) -> voi
 		best_times[current_level_index] = player_time
 	if won:
 		money += bet * 2
-		# TODO : débloquer une partie des améliorations de la voiture.
+		if not won_levels.has(current_level_index):
+			won_levels.append(current_level_index)
 		if has_next_level():
 			unlocked_count = maxi(unlocked_count, current_level_index + 2)
 	last_result = {
@@ -103,6 +119,39 @@ func register_endless_result(points: int, distance: float, earnings: int, crash_
 	save_game()
 
 
+## Voiture du joueur avec ses améliorations : une copie, la voiture de base ne change pas.
+func get_player_car() -> CarData:
+	var car: CarData = player_car.duplicate()
+	for upgrade in upgrades:
+		upgrade.apply(car, upgrade_level(upgrade))
+	return car
+
+
+func upgrade_level(upgrade: UpgradeData) -> int:
+	return upgrade_levels.get(upgrade.id, 0)
+
+
+## Niveau max achetable de chaque amélioration : 1 au départ, +1 par course gagnée.
+func upgrade_cap() -> int:
+	return 1 + won_levels.size()
+
+
+## Vrai si le niveau suivant existe, est ouvert par les victoires et si l'argent suffit.
+func can_buy_upgrade(upgrade: UpgradeData) -> bool:
+	var level := upgrade_level(upgrade)
+	return level < upgrade.max_level() and upgrade.next_level_number(level) <= upgrade_cap() and money >= upgrade.next_cost(level)
+
+
+func buy_upgrade(upgrade: UpgradeData) -> bool:
+	if not can_buy_upgrade(upgrade):
+		return false
+	var level := upgrade_level(upgrade)
+	money -= upgrade.next_cost(level)
+	upgrade_levels[upgrade.id] = level + 1
+	save_game()
+	return true
+
+
 func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(master_volume))
 	var mode := DisplayServer.window_get_mode()
@@ -117,8 +166,11 @@ func save_game() -> void:
 	config.set_value("progress", "best_times", best_times)
 	config.set_value("progress", "best_endless_score", best_endless_score)
 	config.set_value("progress", "money", money)
+	config.set_value("progress", "won_levels", won_levels)
+	config.set_value("garage", "upgrade_levels", upgrade_levels)
 	config.set_value("settings", "master_volume", master_volume)
 	config.set_value("settings", "fullscreen", fullscreen)
+	config.set_value("settings", "steering_assist", steering_assist)
 	config.save(SAVE_PATH)
 
 
@@ -130,8 +182,12 @@ func load_game() -> void:
 	best_times = config.get_value("progress", "best_times", {})
 	best_endless_score = config.get_value("progress", "best_endless_score", 0)
 	money = config.get_value("progress", "money", STARTING_MONEY)
+	# Sauvegarde d'avant le garage : chaque course débloquée suit une course gagnée.
+	won_levels.assign(config.get_value("progress", "won_levels", range(unlocked_count - 1)))
+	upgrade_levels = config.get_value("garage", "upgrade_levels", {})
 	master_volume = config.get_value("settings", "master_volume", 1.0)
 	fullscreen = config.get_value("settings", "fullscreen", false)
+	steering_assist = config.get_value("settings", "steering_assist", true)
 
 
 static func format_time(seconds: float) -> String:

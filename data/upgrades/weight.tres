@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://dmea5ixdxtib0"]
+
+[ext_resource type="Script" uid="uid://chhudkkljlcl2" path="res://data/upgrade_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"weight"
+display_name = "Allègement"
+description = "Sièges baquets, vitres en plexi, banquette arrière à la casse : moins de poids, plus d'accélération. Mais une voiture légère se fait plus facilement bousculer."
+stat = 0
+costs = PackedInt32Array(150, 300, 600, 1200, 2400)
+steps = PackedFloat32Array(100, 50, 50, 25, 25)

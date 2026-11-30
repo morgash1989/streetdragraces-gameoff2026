@@ -1,8 +1,9 @@
 class_name Car
 extends LaneVehicle
-## Voiture de course, modèle arcade : moteur, boîte de vitesses et changement de voie.
-## Pilotée par un nœud enfant (PlayerInput ou AIDriver) qui remplit throttle et brake
-## à chaque frame et appelle shift_up(), shift_down() et change_lane().
+## Voiture de course, modèle arcade : moteur et boîte de vitesses donnent la vitesse
+## d'avancée, le moteur physique fait le reste (LaneVehicle).
+## Pilotée par un nœud enfant (PlayerInput ou AIDriver) qui remplit throttle, brake et steer
+## à chaque frame et appelle shift_up() et shift_down().
 
 enum Feedback { PERFECT_SHIFT, GOOD_SHIFT, EARLY_SHIFT, LATE_SHIFT, PERFECT_LAUNCH, WHEELSPIN, BOG }
 
@@ -19,6 +20,11 @@ const FREE_REV_UP := 6000.0
 const FREE_REV_DOWN := 4000.0
 const BRAKE_DECEL := 12.0  # m/s²
 const COAST_DECEL := 0.5  # m/s², quand on lâche l'accélérateur
+## Marche arrière, en gardant le frein à l'arrêt : vitesse max (m/s) et accélération (m/s²).
+const REVERSE_SPEED := 4.0
+const REVERSE_ACCEL := 3.0
+## Masse (kg) pour laquelle CarData.engine_accel est donnée : plus lourd accélère moins.
+const REFERENCE_MASS := 1200.0
 
 var data: CarData
 
@@ -41,9 +47,11 @@ var _power_timer := 0.0
 
 func setup(car_data: CarData, track: Road, start_lane: int) -> void:
 	data = car_data
+	mass = data.mass
 	rpm = data.idle_rpm
 	_place(track, start_lane, 0.0)
 	_body.self_modulate = data.color
+
 
 func _physics_process(delta: float) -> void:
 	if data == null:
@@ -51,12 +59,17 @@ func _physics_process(delta: float) -> void:
 	if finished:
 		throttle = 0.0
 		brake = 0.5
-	if launched:
-		_drive(delta)
-	else:
+		steer = 0.0
+	if not launched:
 		_free_rev(delta)
-	_follow_lane(delta)
 	_brake_lights.visible = brake > 0.0
+
+
+func _update_speed(step: float) -> void:
+	if launched:
+		_drive(step)
+	else:
+		speed = 0.0  # sur la ligne, freins serrés
 
 
 ## Appelé au « GO ! » : la qualité du départ dépend du régime à cet instant.
@@ -77,12 +90,10 @@ func finish() -> void:
 	finished = true
 
 
-## Choc avec la circulation : arrêt net, la voiture reste figée telle quelle (pas même la fin
-## d'un changement de voie) pour qu'on voie l'accident.
+## Accident : la voiture est figée telle quelle, pour qu'on voie le choc.
 func crash() -> void:
 	finished = true
-	speed = 0.0
-	set_physics_process(false)
+	freeze = true
 
 
 func shift_up() -> void:
@@ -116,11 +127,6 @@ func shift_down() -> void:
 	_shift_timer = BAD_SHIFT_TIME
 
 
-func change_lane(direction: int) -> void:
-	if launched and not finished:
-		_switch_lane(direction)
-
-
 func _free_rev(delta: float) -> void:
 	var target := lerpf(data.idle_rpm, data.max_rpm, throttle)
 	var rate := FREE_REV_UP if target > rpm else FREE_REV_DOWN
@@ -133,18 +139,24 @@ func _drive(delta: float) -> void:
 	if _power_timer <= 0.0:
 		_power_mult = 1.0
 
+	# Marche arrière (frein maintenu à l'arrêt), ou repoussée en arrière par un choc.
+	if speed < 0.0 or (speed < 0.5 and brake > 0.0 and throttle == 0.0 and not finished):
+		rpm = data.idle_rpm
+		var target := 0.0 if throttle > 0.0 or finished else -REVERSE_SPEED * brake
+		speed = move_toward(speed, target, (REVERSE_ACCEL if target < speed else BRAKE_DECEL) * delta)
+		return
+
 	rpm = maxf(data.idle_rpm, speed / data.top_speed(gear) * data.max_rpm)
 	var accel := 0.0
 	if rpm >= data.max_rpm:
 		# Rupteur : plus de puissance, l'aiguille rebondit.
 		rpm = data.max_rpm - randf() * 150.0
 	elif _shift_timer == 0.0:
-		accel = data.engine_accel * data.gear_factor(gear) * data.torque_at(rpm) * throttle * _power_mult
+		accel = data.engine_accel * REFERENCE_MASS / mass * data.gear_factor(gear) * data.torque_at(rpm) * throttle * _power_mult
 	accel -= data.drag * speed * speed + BRAKE_DECEL * brake
 	if throttle == 0.0:
 		accel -= COAST_DECEL
 	speed = maxf(speed + accel * delta, 0.0)
-	distance += speed * delta
 
 
 func _set_power(mult: float, duration: float) -> void:

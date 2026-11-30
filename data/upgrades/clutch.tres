@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3 uid="uid://qjxl351kg1ul"]
+
+[ext_resource type="Script" uid="uid://chhudkkljlcl2" path="res://data/upgrade_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"clutch"
+display_name = "Embrayage"
+description = "Embrayage renforcé : les zones de départ parfait et de passage parfait s'élargissent."
+stat = 2
+costs = PackedInt32Array(150, 300, 600, 1000, 1600)
+steps = PackedFloat32Array(50, 50, 50, 20, 20)

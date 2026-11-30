@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dxln1wntbxr6b"]
 
-[ext_resource type="Script" path="res://scenes/race/hud.gd" id="1_hud"]
-[ext_resource type="Script" path="res://scenes/race/tachometer.gd" id="2_tacho"]
-[ext_resource type="Script" path="res://scenes/race/race_progress.gd" id="3_progress"]
+[ext_resource type="Script" uid="uid://dmke416kpgbct" path="res://scenes/race/hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://bnqj7hmyo76h" path="res://scenes/race/tachometer.gd" id="2_tacho"]
+[ext_resource type="Script" uid="uid://bhtlu5uaunuj1" path="res://scenes/race/race_progress.gd" id="3_progress"]
 
-[node name="HUD" type="Control"]
+[node name="HUD" type="Control" unique_id=1808913718]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,16 +14,16 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
 
-[node name="Chrono" type="Label" parent="."]
+[node name="Chrono" type="Label" parent="." unique_id=1081684501]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -150.0
-offset_top = 16.0
-offset_right = 150.0
-offset_bottom = 76.0
+offset_left = 234.0
+offset_top = 7.0
+offset_right = 534.0
+offset_bottom = 68.0
 grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
@@ -31,17 +31,16 @@ theme_override_font_sizes/font_size = 44
 text = "0.000 s"
 horizontal_alignment = 1
 
-[node name="Distance" type="Label" parent="."]
+[node name="Distance" type="Label" parent="." unique_id=1221478092]
 unique_name_in_owner = true
-visible = false
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -150.0
-offset_top = 76.0
-offset_right = 150.0
-offset_bottom = 120.0
+offset_left = 234.0
+offset_top = 67.0
+offset_right = 534.0
+offset_bottom = 112.0
 grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
@@ -49,17 +48,16 @@ theme_override_font_sizes/font_size = 32
 text = "0 m"
 horizontal_alignment = 1
 
-[node name="Score" type="Label" parent="."]
+[node name="Score" type="Label" parent="." unique_id=1006999178]
 unique_name_in_owner = true
-visible = false
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -250.0
-offset_top = 120.0
-offset_right = 250.0
-offset_bottom = 164.0
+offset_left = 134.0
+offset_top = 111.0
+offset_right = 634.0
+offset_bottom = 156.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -68,7 +66,7 @@ theme_override_font_sizes/font_size = 32
 text = "0 pts  ×0.0"
 horizontal_alignment = 1
 
-[node name="Message" type="Label" parent="."]
+[node name="Message" type="Label" parent="." unique_id=1839393857]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
@@ -89,7 +87,7 @@ theme_override_font_sizes/font_size = 56
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Speed" type="Label" parent="."]
+[node name="Speed" type="Label" parent="." unique_id=1639154671]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -109,7 +107,7 @@ theme_override_font_sizes/font_size = 40
 text = "0 km/h"
 horizontal_alignment = 2
 
-[node name="Tachometer" type="Control" parent="."]
+[node name="Tachometer" type="Control" parent="." unique_id=242038153]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -126,7 +124,7 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("2_tacho")
 
-[node name="Progress" type="Control" parent="."]
+[node name="Progress" type="Control" parent="." unique_id=2096722840]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 11

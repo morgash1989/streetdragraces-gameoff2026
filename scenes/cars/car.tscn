@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://cyg3yc6ct13c3" path="res://scenes/cars/car.gd" id="1_car"]
 [ext_resource type="Script" uid="uid://y3gkw8j2wnf8" path="res://scenes/cars/engine_audio.gd" id="2_audio"]
-[ext_resource type="Texture2D" uid="uid://b0lkqt6aoqaqp" path="res://textures/racecar/racecar_body.png" id="2_g4jdy"]
+[ext_resource type="Texture2D" uid="uid://b0lkqt6aoqaqp" path="res://textures/car/race/racecar_body.png" id="2_g4jdy"]
 [ext_resource type="Texture2D" uid="uid://3dh5mu7jqp0g" path="res://textures/lights/headlight_glow.png" id="3_f40v3"]
-[ext_resource type="Texture2D" uid="uid://ma4wn8onjhi5" path="res://textures/racecar/racecar_details.png" id="3_fkyaa"]
-[ext_resource type="Texture2D" uid="uid://0du4errf4b2b" path="res://textures/racecar/racecar_taillight.png" id="5_covkf"]
+[ext_resource type="Texture2D" uid="uid://ma4wn8onjhi5" path="res://textures/car/race/racecar_details.png" id="3_fkyaa"]
+[ext_resource type="Texture2D" uid="uid://0du4errf4b2b" path="res://textures/car/race/racecar_taillight.png" id="5_covkf"]
 [ext_resource type="Texture2D" uid="uid://drilsuagltmtg" path="res://textures/lights/headlight_beam.png" id="5_f40v3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
@@ -14,7 +14,8 @@ size = Vector2(62, 168)
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_42hcq"]
 blend_mode = 1
 
-[node name="Car" type="Node2D" unique_id=1384158490]
+[node name="Car" type="RigidBody2D" unique_id=1384158490]
+mass = 1200.0
 script = ExtResource("1_car")
 
 [node name="Visual" type="Node2D" parent="." unique_id=209597438]
@@ -80,11 +81,7 @@ region_rect = Rect2(0, 2, 128, 263)
 material = SubResource("CanvasItemMaterial_42hcq")
 texture = ExtResource("5_covkf")
 
-[node name="Hitbox" type="Area2D" parent="Visual"]
-monitoring = false
-monitorable = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Visual/Hitbox"]
+[node name="Hitbox" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_hitbox")
 
 [node name="EngineAudio" type="Node2D" parent="." unique_id=746722446]

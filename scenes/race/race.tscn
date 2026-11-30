@@ -6,12 +6,16 @@
 [ext_resource type="Script" uid="uid://vxlxphww0vxc" path="res://scenes/cars/ai_driver.gd" id="4_ai"]
 [ext_resource type="Script" uid="uid://cjnfycvskvgbs" path="res://scenes/cars/player_input.gd" id="5_input"]
 [ext_resource type="PackedScene" path="res://scenes/race/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" uid="uid://cnq5gkoqqn6nf" path="res://scenes/traffic/civil_3.tscn" id="7_c2uwb"]
 [ext_resource type="PackedScene" path="res://scenes/race/countdown.tscn" id="7_countdown"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="8_pause"]
 [ext_resource type="Resource" uid="uid://dif312penkmtj" path="res://data/roads/road_tiles.tres" id="9_tiles"]
-[ext_resource type="Script" path="res://scenes/traffic/traffic.gd" id="10_traffic"]
-[ext_resource type="PackedScene" uid="uid://clsp6ky7xbitv" path="res://scenes/traffic/traffic_car.tscn" id="11_traffic_car"]
-[ext_resource type="Script" path="res://scenes/race/endless_score.gd" id="12_score"]
+[ext_resource type="Texture2D" uid="uid://bl26fwwy7gcxm" path="res://textures/fade_left.png" id="10_8c453"]
+[ext_resource type="Script" uid="uid://djfwqcs1c43pf" path="res://scenes/traffic/traffic.gd" id="10_traffic"]
+[ext_resource type="Texture2D" uid="uid://chve1drlvd0mg" path="res://textures/fade_right.png" id="11_c2uwb"]
+[ext_resource type="PackedScene" uid="uid://dl2icu2iltinj" path="res://scenes/traffic/civil_1.tscn" id="11_civil_1"]
+[ext_resource type="PackedScene" uid="uid://clsp6ky7xbitv" path="res://scenes/traffic/civil_2.tscn" id="11_civil_2"]
+[ext_resource type="Script" uid="uid://beogc5m2w6qls" path="res://scenes/race/endless_score.gd" id="12_score"]
 
 [node name="Race" type="Node2D" unique_id=1704862163]
 script = ExtResource("1_race")
@@ -20,11 +24,11 @@ script = ExtResource("1_race")
 script = ExtResource("2_road")
 tile_set = ExtResource("9_tiles")
 
-[node name="Traffic" type="Node2D" parent="."]
+[node name="Traffic" type="Node2D" parent="." unique_id=1298097829]
 script = ExtResource("10_traffic")
-cars = Array[PackedScene]([ExtResource("11_traffic_car")])
+cars = Array[PackedScene]([ExtResource("11_civil_1"), ExtResource("11_civil_2"), ExtResource("7_c2uwb")])
 
-[node name="EndlessScore" type="Node" parent="."]
+[node name="EndlessScore" type="Node" parent="." unique_id=519004135]
 script = ExtResource("12_score")
 
 [node name="Opponent" parent="." unique_id=189104786 instance=ExtResource("3_car")]
@@ -37,7 +41,32 @@ script = ExtResource("4_ai")
 [node name="PlayerInput" type="Node" parent="Player" unique_id=835782495]
 script = ExtResource("5_input")
 
+[node name="Background" type="CanvasLayer" parent="." unique_id=1563020417]
+layer = -100
+
+[node name="Black" type="ColorRect" parent="Background" unique_id=402871395]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1993280738]
+zoom = Vector2(1.1, 1.1)
+
+[node name="FadeLeft" type="Sprite2D" parent="Camera2D" unique_id=1307437635]
+position = Vector2(-640, 0)
+texture = ExtResource("10_8c453")
+centered = false
+offset = Vector2(-800, -900)
+
+[node name="FadeRight" type="Sprite2D" parent="Camera2D" unique_id=782319884]
+position = Vector2(640, 0)
+texture = ExtResource("11_c2uwb")
+centered = false
+offset = Vector2(0, -900)
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=2110059048]
 

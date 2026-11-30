@@ -26,7 +26,7 @@ func pick(connector: StringName, rng: RandomNumberGenerator) -> PackedScene:
 ## connecteur, connecteurs de sortie qu'aucune tuile ne prend en entrée.
 func check() -> PackedStringArray:
 	var problems := PackedStringArray()
-	var profiles := {}  # connecteur -> [profil des voies, tuile de référence]
+	var profiles := {}  # "connecteur/sens" -> [profil des voies, tuile de référence, connecteur]
 	var entries := {}
 	for scene in tiles:
 		var tile := scene.instantiate() as RoadTile
@@ -38,15 +38,20 @@ func check() -> PackedStringArray:
 			problems.append("%s : %s" % [file, problem])
 		entries[tile.entry] = true
 		for side in [[tile.entry, 0.0, "entrée"], [tile.exit, -tile.length, "sortie"]]:
-			var profile := tile.lane_profile(side[1])
 			var label := "%s (%s)" % [file, side[2]]
-			if not profiles.has(side[0]):
-				profiles[side[0]] = [profile, label]
-			elif not _same_profile(profile, profiles[side[0]][0]):
-				problems.append("« %s » : voies en %s dans %s, mais en %s dans %s." % [side[0], profile, label, profiles[side[0]][0], profiles[side[0]][1]])
+			for way: Array in [[RoadTile.Way.UP, "montantes"], [RoadTile.Way.DOWN, "en sens inverse"]]:
+				var key := "%s/%d" % [side[0], way[0]]
+				var profile := tile.lane_profile(side[1], way[0])
+				if not profiles.has(key):
+					profiles[key] = [profile, label, side[0]]
+				elif not _same_profile(profile, profiles[key][0]):
+					problems.append("« %s » : voies %s en %s dans %s, mais en %s dans %s." % [side[0], way[1], profile, label, profiles[key][0], profiles[key][1]])
 		tile.free()
-	for connector in profiles:
-		if not entries.has(connector):
+	var reported := {}
+	for key in profiles:
+		var connector: StringName = profiles[key][2]
+		if not entries.has(connector) and not reported.has(connector):
+			reported[connector] = true
 			problems.append("Aucune tuile n'entre par « %s » : la route s'arrêterait là." % connector)
 	return problems
 

@@ -7,10 +7,13 @@ const RACE := "res://scenes/race/race.tscn"
 const RESULTS := "res://scenes/ui/results.tscn"
 const OPTIONS := "res://scenes/ui/options.tscn"
 const CREDITS := "res://scenes/ui/credits.tscn"
+const GARAGE := "res://scenes/ui/garage.tscn"
 
 const FADE_TIME := 0.25
 
 var _fade := ColorRect.new()
+## Écran où revient le bouton Retour du garage : choisi par open_garage().
+var garage_back := LEVEL_SELECT
 var _busy := false
 
 
@@ -45,3 +48,10 @@ func _fade_to(alpha: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(_fade, "modulate:a", alpha, FADE_TIME)
 	await tween.finished
+
+
+## Ouvre le garage. Retour : au menu principal si on en vient, sinon au choix des courses.
+func open_garage() -> void:
+	var from := get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
+	garage_back = MAIN_MENU if from == MAIN_MENU else LEVEL_SELECT
+	change_scene(GARAGE)

@@ -13,12 +13,18 @@ extends Resource
 ## Contre-la-montre uniquement : temps à battre, en secondes.
 @export var target_time := 14.0
 ## Mise min et max ($). Gagner rend la mise doublée, perdre la fait perdre.
+## Ignorées sans adversaire : un contre-la-montre (le tuto) se court sans mise.
 @export var min_bet := 100
 @export var max_bet := 500
 ## Pas encore utilisé : la circulation n'existe qu'en course infinie.
 @export_range(0.0, 1.0) var traffic_density := 0.0
 
 var _distance_m := -1.0
+
+
+## Une course se joue sur une mise seulement contre un adversaire.
+func has_bet() -> bool:
+	return opponent != null
 
 
 ## Distance de la course (m), lue une fois sur la piste.

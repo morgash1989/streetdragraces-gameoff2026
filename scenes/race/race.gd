@@ -4,14 +4,17 @@ extends Node2D
 ## envoie vers l'écran de résultats.
 ## - Contre adversaire : la mise est prise au « GO ! », la course finit à la ligne d'arrivée.
 ## - Course infinie : circulation, score selon la vitesse. Finit en s'arrêtant sur une place
-##   de parking (ParkingSpot) ou dans un accident, qui coûte une partie des gains.
+##   de parking (ParkingSpot) ou dans un accident, qui coûte une partie des gains. Un accident,
+##   c'est un choc avec un véhicule civil au-delà de crash_speed_kmh ; en dessous, c'est un
+##   frottement sans conséquence. Les obstacles et les murs ne causent jamais d'accident.
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
-const PLAYER_LANE := 0
-const OPPONENT_LANE := 1
-## La caméra regarde devant le joueur : il est affiché dans le bas de l'écran.
-const CAMERA_LEAD := 200.0
+## La caméra regarde devant le joueur : il est affiché dans le bas de l'écran, à cette
+## distance sous le centre (px d'écran, donc la même quel que soit le zoom).
+const CAMERA_LEAD := 220.0
+## Vitesse à laquelle le zoom rejoint sa valeur visée (par s) : il suit la vitesse sans à-coups.
+const ZOOM_RATE := 3.0
 const RESULTS_DELAY := 2.5
 ## L'adversaire est un peu moins fort pour que le joueur entende surtout son moteur.
 const OPPONENT_VOLUME_DB := -4.0
@@ -21,8 +24,17 @@ const COLOR_LOSE := Color(1.0, 0.35, 0.3)
 const ENDLESS_START := &"2v"
 ## Sous cette vitesse (m/s), la voiture est considérée à l'arrêt sur une place de parking.
 const PARKED_SPEED := 0.3
+const COLOR_SCRAPE := Color(1.0, 0.7, 0.2)
 
 signal _crash_confirmed
+
+## Variation de vitesse du joueur, dans un choc avec un véhicule civil, à partir de laquelle
+## c'est un accident (km/h).
+@export var crash_speed_kmh := 15.0
+## Zoom de la caméra à l'arrêt, puis à zoom_fast_kmh et au-delà. Entre les deux, il suit la vitesse.
+@export var zoom_stopped := 1.1
+@export var zoom_fast := 0.4
+@export var zoom_fast_kmh := 100.0
 
 var state := State.COUNTDOWN
 ## Course choisie. null en course infinie : pas d'adversaire ni d'arrivée.
@@ -53,9 +65,14 @@ func _ready() -> void:
 	else:
 		level = GameState.current_level()
 		road.build_track(level.track)
-	player.setup(GameState.player_car, road, PLAYER_LANE)
-	if level and level.opponent:
-		opponent.setup(level.opponent, road, OPPONENT_LANE)
+	# Voies de départ : la voie montante la plus proche du centre, et celle à sa gauche
+	# (en sens inverse sur une route à deux voies). Seul, le joueur part sur la voie montante.
+	var right_lane := road.nearest_lane(0.0, 0.0, RoadTile.Way.UP)
+	var left_lane := road.next_lane(right_lane, -1, 0.0)
+	var has_opponent := level != null and level.opponent != null
+	player.setup(GameState.get_player_car(), road, left_lane if has_opponent else right_lane)
+	if has_opponent:
+		opponent.setup(level.opponent, road, right_lane)
 		$Opponent/AIDriver.skill = level.opponent_skill
 		$Opponent/EngineAudio.volume_db = OPPONENT_VOLUME_DB
 	else:
@@ -63,17 +80,20 @@ func _ready() -> void:
 		opponent = null
 	if level == null:
 		traffic.start(road, player)
+		# Différé : le signal part pendant l'étape physique, où on ne peut pas figer les corps.
+		player.impact.connect(_on_player_impact, CONNECT_DEFERRED)
 	hud.setup(player, opponent, road.finish_distance)
 	_hitbox_overlay.z_index = 100
 	_hitbox_overlay.draw.connect(_draw_hitboxes)
 	add_child(_hitbox_overlay)
-	_update_camera()
+	camera.zoom = Vector2.ONE * _target_zoom()
+	_update_camera(0.0)
 	countdown.go.connect(_on_go)
 	countdown.start()
 
 
-func _process(_delta: float) -> void:
-	_update_camera()
+func _process(delta: float) -> void:
+	_update_camera(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -130,17 +150,26 @@ func _finish_race() -> void:
 
 
 func _update_endless() -> void:
-	score.add_distance(player.distance - _last_distance, player.speed)
-	_last_distance = player.distance
+	# Seule l'avancée compte : reculer ne rapporte rien et ne retire rien.
+	var advance := player.distance - _last_distance
+	if advance > 0.0:
+		score.add_distance(advance, maxf(player.speed, 0.0))
+		_last_distance = player.distance
 	hud.set_score(score.points, score.multiplier)
-	var other := traffic.hit(player)
-	if other:
-		_crashed = [player, other]
-		other.crash()
-		player.crash()
-		_end_endless(true)
-	elif player.speed < PARKED_SPEED and _is_parked():
+	if absf(player.speed) < PARKED_SPEED and _is_parked():
 		_end_endless(false)
+
+
+func _on_player_impact(other: Node, delta_v: float) -> void:
+	if state != State.RACING or not other is TrafficCar:
+		return
+	if delta_v * 3.6 < crash_speed_kmh:
+		hud.show_message("FROTTEMENT", COLOR_SCRAPE)
+		return
+	_crashed = [player, other]
+	other.crash()
+	player.crash()
+	_end_endless(true)
 
 
 func _is_parked() -> bool:
@@ -155,7 +184,8 @@ func _end_endless(crashed: bool) -> void:
 	player.finish()
 	var earnings := score.earnings(crashed)
 	if crashed:
-		# La scène reste figée, boîtes de collision affichées, jusqu'à Entrée : on peut regarder l'accident.
+		# La scène reste figée, zones de collision affichées, jusqu'à Entrée : on peut regarder
+		# l'accident. Désactivés, les autres civils sortent de la simulation et restent en place.
 		traffic.process_mode = Node.PROCESS_MODE_DISABLED
 		_hitbox_overlay.queue_redraw()
 		_waiting_crash_confirm = true
@@ -175,8 +205,16 @@ func _crossing_time(car: Car) -> float:
 	return race_time - overshoot / maxf(car.speed, 0.01)
 
 
-func _update_camera() -> void:
-	camera.position = Vector2(0.0, player.position.y - CAMERA_LEAD)
+func _update_camera(delta: float) -> void:
+	var zoom := lerpf(camera.zoom.y, _target_zoom(), 1.0 - exp(-ZOOM_RATE * delta))
+	camera.zoom = Vector2(zoom, zoom)
+	camera.position = Vector2(0.0, player.position.y - CAMERA_LEAD / zoom)
+
+
+## Zoom visé à la vitesse actuelle du joueur (en avant comme en arrière).
+func _target_zoom() -> float:
+	var t := clampf(absf(player.speed) * 3.6 / zoom_fast_kmh, 0.0, 1.0)
+	return lerpf(zoom_stopped, zoom_fast, t)
 
 
 ## Après un accident, zones de collision des deux véhicules en rouge transparent : la zone de

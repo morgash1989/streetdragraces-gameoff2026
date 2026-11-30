@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://clsp6ky7xbitv"]
+
+[ext_resource type="Script" uid="uid://bsatm1b73p4wf" path="res://scenes/traffic/traffic_car.gd" id="1_traffic"]
+[ext_resource type="Texture2D" uid="uid://drilsuagltmtg" path="res://textures/lights/headlight_beam.png" id="2_a4pd3"]
+[ext_resource type="Texture2D" uid="uid://b0lkqt6aoqaqp" path="res://textures/car/race/racecar_body.png" id="2_body"]
+[ext_resource type="Texture2D" uid="uid://ma4wn8onjhi5" path="res://textures/car/race/racecar_details.png" id="3_details"]
+[ext_resource type="Texture2D" uid="uid://3dh5mu7jqp0g" path="res://textures/lights/headlight_glow.png" id="3_xvc1q"]
+[ext_resource type="Texture2D" uid="uid://0du4errf4b2b" path="res://textures/car/race/racecar_taillight.png" id="6_2j55q"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_k0ows"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
+size = Vector2(62, 173)
+
+[node name="TrafficCar" type="RigidBody2D" unique_id=1924865146]
+mass = 1300.0
+script = ExtResource("1_traffic")
+body_colors = Array[Color]([Color(0.55, 0.6, 0.65, 1), Color(0.9, 0.9, 0.85, 1), Color(0.2, 0.3, 0.55, 1), Color(0.25, 0.45, 0.3, 1), Color(0.75, 0.65, 0.3, 1)])
+
+[node name="Visual" type="Node2D" parent="." unique_id=1014613301]
+
+[node name="HeadLights" type="Node2D" parent="Visual" unique_id=1142414381]
+
+[node name="L" type="PointLight2D" parent="Visual/HeadLights" unique_id=2046440894]
+position = Vector2(-25, -335)
+energy = 2.0
+texture = ExtResource("2_a4pd3")
+
+[node name="R" type="PointLight2D" parent="Visual/HeadLights" unique_id=595298893]
+position = Vector2(25, -335)
+energy = 2.0
+texture = ExtResource("2_a4pd3")
+
+[node name="BrakeLights" type="Node2D" parent="Visual" unique_id=1842059374]
+
+[node name="L" type="PointLight2D" parent="Visual/BrakeLights" unique_id=592221573]
+position = Vector2(-32, 88)
+color = Color(1, 0, 0, 1)
+texture = ExtResource("3_xvc1q")
+
+[node name="R" type="PointLight2D" parent="Visual/BrakeLights" unique_id=684672859]
+position = Vector2(32, 88)
+color = Color(1, 0, 0, 1)
+texture = ExtResource("3_xvc1q")
+
+[node name="Braking" type="Node2D" parent="Visual" unique_id=1836701291]
+visible = false
+
+[node name="L" type="PointLight2D" parent="Visual/Braking" unique_id=1393226957]
+position = Vector2(-32, 88)
+color = Color(1, 0, 0, 1)
+energy = 2.0
+texture = ExtResource("3_xvc1q")
+
+[node name="R" type="PointLight2D" parent="Visual/Braking" unique_id=137566085]
+position = Vector2(32, 88)
+color = Color(1, 0, 0, 1)
+energy = 2.0
+texture = ExtResource("3_xvc1q")
+
+[node name="body" type="Sprite2D" parent="Visual" unique_id=1400229953]
+texture = ExtResource("2_body")
+region_rect = Rect2(0, 2, 128, 263)
+
+[node name="body_details" type="Sprite2D" parent="Visual" unique_id=2109347374]
+texture = ExtResource("3_details")
+region_rect = Rect2(0, 2, 128, 263)
+
+[node name="tailLight" type="Sprite2D" parent="Visual" unique_id=1374100156]
+material = SubResource("CanvasItemMaterial_k0ows")
+texture = ExtResource("6_2j55q")
+
+[node name="Hitbox" type="CollisionShape2D" parent="." unique_id=307379957]
+position = Vector2(0, 0.5)
+shape = SubResource("RectangleShape2D_hitbox")

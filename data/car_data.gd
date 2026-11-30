@@ -5,6 +5,9 @@ extends Resource
 
 @export var display_name := "Voiture"
 @export var color := Color(0.85, 0.2, 0.15)
+## Masse (kg) du corps physique. Plus lourd accélère moins (Car.REFERENCE_MASS) mais se fait
+## moins bousculer dans les chocs.
+@export var mass := 1200.0
 
 @export_group("Moteur")
 @export var idle_rpm := 900.0

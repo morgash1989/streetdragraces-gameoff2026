@@ -7,5 +7,6 @@
 script = ExtResource("1_script")
 display_name = "Player"
 color = Color(0.95, 0.45, 0.1, 1)
+mass = 1300.0
 torque_curve = ExtResource("2_torque")
 gear_top_speeds_kmh = PackedFloat32Array(65, 105, 145, 185, 225)

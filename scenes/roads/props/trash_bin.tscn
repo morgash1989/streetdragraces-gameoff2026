@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://b3x2al3gya72q"]
+
+[ext_resource type="Script" uid="uid://dldljap5dqbja" path="res://scenes/roads/props/obstacle.gd" id="1_obstacle"]
+[ext_resource type="Texture2D" uid="uid://2mgnlmy73bmi" path="res://textures/props/trash.png" id="2_8b2sc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bin"]
+size = Vector2(32, 32)
+
+[node name="TrashBin" type="RigidBody2D" unique_id=1396989257]
+mass = 150.0
+linear_damp_mode = 1
+linear_damp = 3.0
+angular_damp_mode = 1
+angular_damp = 3.0
+script = ExtResource("1_obstacle")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2006998164]
+shape = SubResource("RectangleShape2D_bin")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1920113855]
+rotation = -1.5707964
+texture = ExtResource("2_8b2sc")

@@ -3,8 +3,9 @@ class_name ParkingSpot
 extends Node2D
 ## Place de parking (parking_spot.tscn), à poser dans une tuile. En course infinie, s'arrêter
 ## avec le centre de la voiture dans le rectangle termine la course et encaisse les gains.
-## Les voitures ne quittent pas les voies : la place doit être posée sur une voie, par
-## exemple une voie qui s'écarte sur le bas-côté.
+## Le joueur conduit librement : la place peut être n'importe où, sur le bas-côté par exemple.
+## Le repère n'est dessiné que dans l'éditeur : en jeu, la place est une zone invisible (au décor
+## de la tuile de la montrer). Hors course infinie, la place se supprime au chargement.
 
 const GROUP := &"parking_spots"
 
@@ -14,7 +15,7 @@ const GROUP := &"parking_spots"
 		size = value
 		queue_redraw()
 		update_configuration_warnings()
-## Dessine le marquage au sol. À couper si le décor de la tuile le dessine déjà.
+## Dessine le repère dans l'éditeur (jamais en jeu).
 @export var show_marking := true:
 	set(value):
 		show_marking = value
@@ -27,14 +28,11 @@ const GROUP := &"parking_spots"
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
-		set_notify_transform(true)
-	else:
-		add_to_group(GROUP)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED:
-		update_configuration_warnings()
+		return
+	if not GameState.endless_mode:
+		queue_free()
+		return
+	add_to_group(GROUP)
 
 
 ## Vrai si `point` (coordonnées globales) est dans la place.
@@ -44,18 +42,13 @@ func contains(point: Vector2) -> bool:
 
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var tile := _get_tile()
-	if tile == null:
+	if _get_tile() == null:
 		return ["La place doit être dans une tuile de route (RoadTile)."]
-	var center := tile.to_local(global_position)
-	for i in tile.lane_count():
-		if contains(tile.to_global(Vector2(tile.lane_x(i, center.y), center.y))):
-			return []
-	return ["Aucune voie ne passe dans la place : la voiture ne pourra jamais s'y arrêter."]
+	return []
 
 
 func _draw() -> void:
-	if not show_marking:
+	if not Engine.is_editor_hint() or not show_marking:
 		return
 	draw_rect(Rect2(-size / 2.0, size), marking_color, false, 6.0)
 	var font := ThemeDB.fallback_font

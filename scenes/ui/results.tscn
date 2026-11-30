@@ -90,6 +90,12 @@ custom_minimum_size = Vector2(240, 56)
 layout_mode = 2
 text = "Rejouer"
 
+[node name="GarageButton" type="Button" parent="Center/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+text = "Garage"
+
 [node name="MenuButton" type="Button" parent="Center/VBox/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
