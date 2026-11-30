@@ -7,8 +7,10 @@ extends Node2D
 ##   pas éviter un véhicule sur sa voie) : un accident fait perdre la course et la mise.
 ## - Course infinie : circulation, score selon la vitesse. Finit en s'arrêtant sur une place
 ##   de parking (ParkingSpot) ou dans un accident, qui coûte une partie des gains.
-## Un accident, c'est un choc avec un véhicule civil au-delà de crash_speed_kmh ; en dessous,
-## c'est un frottement sans conséquence. Les obstacles et les murs ne causent jamais d'accident.
+## Un accident, c'est un choc avec un véhicule civil au-delà de crash_speed_kmh (en dessous,
+## c'est un frottement sans conséquence), ou avec un décor solide (bâtiment, feu tricolore :
+## groupe SOLID_GROUP) au-delà de solid_crash_speed_kmh, dans tous les modes. Les obstacles
+## mobiles et les murs de bord de route ne causent jamais d'accident.
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
@@ -27,12 +29,18 @@ const ENDLESS_START := &"2v"
 ## Sous cette vitesse (m/s), la voiture est considérée à l'arrêt sur une place de parking.
 const PARKED_SPEED := 0.3
 const COLOR_SCRAPE := Color(1.0, 0.7, 0.2)
-
-signal _crash_confirmed
+## Groupe du décor solide : à mettre sur le corps physique (StaticBody2D) qui porte les
+## CollisionShape2D. Bâtiments (racine de building.tscn), feux tricolores (stoplight_*.tscn).
+const SOLID_GROUP := &"solid"
+## Après un accident, durée du fondu au noir vers l'écran de résultats (s).
+const CRASH_FADE_TIME := 3.0
 
 ## Variation de vitesse du joueur, dans un choc avec un véhicule civil, à partir de laquelle
 ## c'est un accident (km/h).
 @export var crash_speed_kmh := 15.0
+## Variation de vitesse du joueur, dans un choc avec un décor solide (SOLID_GROUP), à partir de
+## laquelle c'est un accident (km/h). En dessous, la voiture rebondit sans conséquence.
+@export var solid_crash_speed_kmh := 30.0
 ## Zoom de la caméra à l'arrêt, puis à zoom_fast_kmh et au-delà. Entre les deux, il suit la vitesse.
 @export var zoom_stopped := 1.1
 @export var zoom_fast := 0.4
@@ -45,12 +53,8 @@ var race_time := 0.0
 var player_time := -1.0
 var opponent_time := -1.0
 var _last_distance := 0.0
-## Les deux véhicules de l'accident : leurs zones de collision sont dessinées par-dessus la scène.
-var _crashed: Array[LaneVehicle] = []
-var _waiting_crash_confirm := false
 ## Course infinie, ou course contre adversaire en mode circulation. Démarrée au « GO ! ».
 var _with_traffic := false
-var _hitbox_overlay := Node2D.new()
 
 @onready var road: Road = $Road
 @onready var traffic: Traffic = $Traffic
@@ -83,15 +87,11 @@ func _ready() -> void:
 		opponent.queue_free()
 		opponent = null
 	_with_traffic = level == null or (has_opponent and GameState.traffic_mode)
-	if _with_traffic:
-		if level:
-			traffic.way = RoadTile.Way.DOWN
-		# Différé : le signal part pendant l'étape physique, où on ne peut pas figer les corps.
-		player.impact.connect(_on_player_impact, CONNECT_DEFERRED)
+	if _with_traffic and level:
+		traffic.way = RoadTile.Way.DOWN
+	# Différé : le signal part pendant l'étape physique, où on ne peut pas figer les corps.
+	player.impact.connect(_on_player_impact, CONNECT_DEFERRED)
 	hud.setup(player, opponent, road.finish_distance)
-	_hitbox_overlay.z_index = 100
-	_hitbox_overlay.draw.connect(_draw_hitboxes)
-	add_child(_hitbox_overlay)
 	camera.zoom = Vector2.ONE * _target_zoom()
 	_update_camera(0.0)
 	countdown.go.connect(_on_go)
@@ -123,12 +123,6 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
 		SceneManager.reload_scene()
-	# Entrée seulement : Espace et le bouton A passent les rapports, on les presse par réflexe.
-	elif _waiting_crash_confirm and event is InputEventKey and event.pressed and not event.echo \
-			and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
-		_waiting_crash_confirm = false
-		get_viewport().set_input_as_handled()
-		_crash_confirmed.emit()
 
 
 func _on_go() -> void:
@@ -170,13 +164,18 @@ func _update_endless() -> void:
 
 
 func _on_player_impact(other: Node, delta_v: float) -> void:
-	if state != State.RACING or not other is TrafficCar:
+	if state != State.RACING:
 		return
-	if delta_v * 3.6 < crash_speed_kmh:
-		hud.show_message(tr("FROTTEMENT"), COLOR_SCRAPE)
+	if other is TrafficCar:
+		if delta_v * 3.6 < crash_speed_kmh:
+			hud.show_message(tr("FROTTEMENT"), COLOR_SCRAPE)
+			return
+		other.crash()
+	elif other is Node and other.is_in_group(SOLID_GROUP):
+		if delta_v * 3.6 < solid_crash_speed_kmh:
+			return
+	else:
 		return
-	_crashed = [player, other]
-	other.crash()
 	player.crash()
 	if level:
 		_lose_by_crash()
@@ -196,31 +195,29 @@ func _end_endless(crashed: bool) -> void:
 	player.finish()
 	var earnings := score.earnings(crashed)
 	if crashed:
-		await _show_crash(tr("ACCIDENT !  +%s") % GameState.format_money(earnings))
+		_show_crash(tr("ACCIDENT !  +%s") % GameState.format_money(earnings))
 	else:
 		hud.show_message(tr("GARÉ !  +%s") % GameState.format_money(earnings), COLOR_WIN, RESULTS_DELAY)
 		await get_tree().create_timer(RESULTS_DELAY, false).timeout
 	var crash_loss := score.earnings(false) - earnings
 	GameState.register_endless_result(floori(score.points), player.distance, earnings, crash_loss, crashed)
-	SceneManager.change_scene(SceneManager.RESULTS)
+	SceneManager.change_scene(SceneManager.RESULTS, CRASH_FADE_TIME if crashed else SceneManager.FADE_TIME)
 
 
-## Course contre adversaire en mode circulation : un accident fait perdre la course et la mise.
+## Course de niveau : un accident fait perdre la course et la mise (s'il y en a une).
 func _lose_by_crash() -> void:
 	state = State.FINISHED
-	await _show_crash(tr("ACCIDENT !  Course perdue"))
+	_show_crash(tr("ACCIDENT !  Course perdue"))
 	GameState.register_result(-1.0, opponent_time, false, true)
-	SceneManager.change_scene(SceneManager.RESULTS)
+	SceneManager.change_scene(SceneManager.RESULTS, CRASH_FADE_TIME)
 
 
-## La scène reste figée, zones de collision affichées, jusqu'à Entrée : on peut regarder
-## l'accident. Désactivés, les autres civils sortent de la simulation et restent en place.
+## Fige la circulation (les civils sortent de la simulation et restent en place) et affiche
+## le message. L'appelant passe ensuite aux résultats par un fondu de CRASH_FADE_TIME : on voit
+## l'accident s'éteindre.
 func _show_crash(text: String) -> void:
 	traffic.process_mode = Node.PROCESS_MODE_DISABLED
-	_hitbox_overlay.queue_redraw()
-	_waiting_crash_confirm = true
-	hud.show_message("%s\n%s" % [text, tr("Entrée pour continuer")], COLOR_LOSE, INF)
-	await _crash_confirmed
+	hud.show_message(text, COLOR_LOSE, INF)
 
 
 ## Instant exact du passage de la ligne, interpolé dans la frame.
@@ -241,12 +238,3 @@ func _target_zoom() -> float:
 	return lerpf(zoom_stopped, zoom_fast, t)
 
 
-## Après un accident, zones de collision des deux véhicules en rouge transparent : la zone de
-## contact apparaît plus foncée. Pour les voir en permanence : Débogage > Formes de collision visibles.
-func _draw_hitboxes() -> void:
-	var to_overlay := _hitbox_overlay.get_global_transform().affine_inverse()
-	for vehicle in _crashed:
-		for shape in vehicle.hitbox_shapes:
-			_hitbox_overlay.draw_set_transform_matrix(to_overlay * shape.get_global_transform())
-			shape.shape.draw(_hitbox_overlay.get_canvas_item(), Color(COLOR_LOSE, 0.5))
-	_hitbox_overlay.draw_set_transform_matrix(Transform2D.IDENTITY)

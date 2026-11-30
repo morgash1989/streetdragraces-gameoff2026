@@ -16,6 +16,8 @@
 [ext_resource type="PackedScene" uid="uid://fcxf2l35hckb" path="res://scenes/roads/2ways/road_2w_p_bR.tscn" id="14_road_2w_p_bR"]
 [ext_resource type="PackedScene" uid="uid://c7v81326wtdaq" path="res://scenes/roads/2ways/road_2w_p_fLR.tscn" id="15_road_2w_p_fLR"]
 [ext_resource type="PackedScene" uid="uid://diiebol41oqur" path="res://scenes/roads/2ways/road_2w_cross_right.tscn" id="16_road_2w_cross_right"]
+[ext_resource type="PackedScene" uid="uid://l231ch2i4llc" path="res://scenes/roads/2ways/road_2w_p_tR.tscn" id="16_road_2w_p_tR"]
+[ext_resource type="PackedScene" uid="uid://d3k725kubdrvc" path="res://scenes/roads/2ways/road_2w_p_fR.tscn" id="17_road_2w_p_fR"]
 
 [node name="Track03" type="Node2D" unique_id=2123501]
 script = ExtResource("1_track")
@@ -60,16 +62,16 @@ position = Vector2(0, -7920)
 [node name="Tile12" parent="Tiles" unique_id=419258243 instance=ExtResource("14_road_2w_p_bR")]
 position = Vector2(0, -8640)
 
-[node name="Tile13" parent="Tiles" unique_id=963696535 instance=ExtResource("12_road_2w_p_tLR")]
+[node name="Tile13" parent="Tiles" unique_id=963696535 instance=ExtResource("16_road_2w_p_tR")]
 position = Vector2(0, -9360)
 
 [node name="Tile14" parent="Tiles" unique_id=681988144 instance=ExtResource("14_road_2w_p_bR")]
 position = Vector2(0, -10080)
 
-[node name="Tile15" parent="Tiles" unique_id=1015392966 instance=ExtResource("15_road_2w_p_fLR")]
+[node name="Tile15" parent="Tiles" unique_id=1015392966 instance=ExtResource("17_road_2w_p_fR")]
 position = Vector2(0, -10800)
 
-[node name="Tile16" parent="Tiles" unique_id=93310379 instance=ExtResource("12_road_2w_p_tLR")]
+[node name="Tile16" parent="Tiles" unique_id=93310379 instance=ExtResource("16_road_2w_p_tR")]
 position = Vector2(0, -11520)
 
 [node name="Tile17" parent="Tiles" unique_id=780130321 instance=ExtResource("13_road_2w_p_cL")]

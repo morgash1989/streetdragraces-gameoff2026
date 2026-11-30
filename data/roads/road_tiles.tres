@@ -17,7 +17,11 @@
 [ext_resource type="PackedScene" uid="uid://cf5wqhu6wp24f" path="res://scenes/roads/2ways/road_2w_p_cR.tscn" id="15_pcR"]
 [ext_resource type="PackedScene" uid="uid://c7v81326wtdaq" path="res://scenes/roads/2ways/road_2w_p_fLR.tscn" id="16_pfLR"]
 [ext_resource type="PackedScene" uid="uid://boy6l6bptjqyo" path="res://scenes/roads/2ways/road_2w_p_tLR.tscn" id="17_ptLR"]
+[ext_resource type="PackedScene" uid="uid://45q5xfahox74" path="res://scenes/roads/2ways/road_2w_p_fL.tscn" id="18_pfL"]
+[ext_resource type="PackedScene" uid="uid://d3k725kubdrvc" path="res://scenes/roads/2ways/road_2w_p_fR.tscn" id="19_pfR"]
+[ext_resource type="PackedScene" uid="uid://d0qywargqsg2n" path="res://scenes/roads/2ways/road_2w_p_tL.tscn" id="20_ptL"]
+[ext_resource type="PackedScene" uid="uid://l231ch2i4llc" path="res://scenes/roads/2ways/road_2w_p_tR.tscn" id="21_ptR"]
 
 [resource]
 script = ExtResource("1_script")
-tiles = Array[PackedScene]([ExtResource("2_2way0"), ExtResource("3_ooidf"), ExtResource("4_78eyq"), ExtResource("5_mn5sy"), ExtResource("6_es7sy"), ExtResource("7_7kb0e"), ExtResource("8_mn5sy"), ExtResource("9_4wcross"), ExtResource("10_pbL"), ExtResource("11_pbLR"), ExtResource("12_pbR"), ExtResource("13_pcL"), ExtResource("14_pcLR"), ExtResource("15_pcR"), ExtResource("16_pfLR"), ExtResource("17_ptLR")])
+tiles = Array[PackedScene]([ExtResource("2_2way0"), ExtResource("3_ooidf"), ExtResource("4_78eyq"), ExtResource("5_mn5sy"), ExtResource("6_es7sy"), ExtResource("7_7kb0e"), ExtResource("8_mn5sy"), ExtResource("9_4wcross"), ExtResource("10_pbL"), ExtResource("11_pbLR"), ExtResource("12_pbR"), ExtResource("13_pcL"), ExtResource("14_pcLR"), ExtResource("15_pcR"), ExtResource("16_pfLR"), ExtResource("17_ptLR"), ExtResource("18_pfL"), ExtResource("19_pfR"), ExtResource("20_ptL"), ExtResource("21_ptR")])

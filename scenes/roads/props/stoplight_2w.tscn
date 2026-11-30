@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://okc2rxswu6hs" path="res://scenes/roads/props/stoplight.gd" id="1_bi6wt"]
 [ext_resource type="Texture2D" uid="uid://c3cdsdnxgxdxy" path="res://textures/lights/Stoplight.png" id="1_oqbbf"]
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_bi6wt"]
+
 [node name="StopLight" type="Node2D" unique_id=1448483724]
 script = ExtResource("1_bi6wt")
 light_color = Color(0.150846, 0.53279597, 3.85046e-07, 1)
@@ -11,14 +13,14 @@ lights = Array[NodePath]([NodePath("PointLight2D"), NodePath("PointLight2D2")])
 
 [node name="PointLight2D" type="PointLight2D" parent="." unique_id=1639899466]
 position = Vector2(-118, 18)
-color = Color(0, 0, 0, 1)
+color = Color(0.150846, 0.53279597, 3.85046e-07, 1)
 energy = 1.5
 texture = ExtResource("1_oqbbf")
 texture_scale = 1.2
 
 [node name="PointLight2D2" type="PointLight2D" parent="." unique_id=610578953]
 position = Vector2(-248, 18)
-color = Color(0, 0, 0, 1)
+color = Color(0.150846, 0.53279597, 3.85046e-07, 1)
 energy = 1.5
 texture = ExtResource("1_oqbbf")
 texture_scale = 1.2
@@ -27,3 +29,8 @@ texture_scale = 1.2
 texture = ExtResource("1_4c57v")
 centered = false
 offset = Vector2(-288, -32)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=720040722 groups=["solid"]]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=563956430]
+shape = SubResource("CircleShape2D_bi6wt")

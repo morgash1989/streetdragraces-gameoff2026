@@ -7,7 +7,6 @@
 size = Vector2(32, 32)
 
 [node name="TrashBin" type="RigidBody2D" unique_id=1396989257]
-mass = 150.0
 linear_damp_mode = 1
 linear_damp = 3.0
 angular_damp_mode = 1

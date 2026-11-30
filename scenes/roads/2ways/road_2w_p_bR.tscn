@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://ootdvj7k74x4" path="res://textures/roads/road_2w_p_bR.png" id="3_foi62"]
 [ext_resource type="PackedScene" uid="uid://buq0ynyc8yxyp" path="res://scenes/roads/buildings/building.tscn" id="4_ayukd"]
 [ext_resource type="PackedScene" uid="uid://dyf04qw6wywb5" path="res://scenes/roads/parking/parking_spot.tscn" id="4_f4cmq"]
+[ext_resource type="PackedScene" uid="uid://b3x2al3gya72q" path="res://scenes/roads/props/trash_bin.tscn" id="5_vsrew"]
 
 [sub_resource type="Curve2D" id="Curve2D_lane1"]
 _data = {
@@ -20,7 +21,7 @@ point_count = 2
 
 [node name="Road" type="Node2D" unique_id=2120026128]
 script = ExtResource("1_foi62")
-exit = &"2v_pt"
+exit = &"2v_ptR"
 
 [node name="Decor" type="Node2D" parent="." unique_id=1062275215]
 
@@ -64,6 +65,15 @@ scale = Vector2(0.75, 0.75)
 [node name="Building" parent="Decor/building bloc" unique_id=707870256 instance=ExtResource("4_ayukd")]
 position = Vector2(-845.00006, -357)
 scale = Vector2(0.5, 0.5)
+
+[node name="TrashBin" parent="Decor" unique_id=1396989257 instance=ExtResource("5_vsrew")]
+position = Vector2(-253, -172)
+
+[node name="TrashBin2" parent="Decor" unique_id=1350582223 instance=ExtResource("5_vsrew")]
+position = Vector2(-216, -259)
+
+[node name="TrashBin3" parent="Decor" unique_id=1692959211 instance=ExtResource("5_vsrew")]
+position = Vector2(-301, -276)
 
 [node name="ParkingSpot2" parent="." unique_id=1175781210 instance=ExtResource("4_f4cmq")]
 position = Vector2(180, -390)

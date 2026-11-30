@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://dug8sgtxqvhs" path="res://textures/roads/road_4w.png" id="2_hhr1f"]
 [ext_resource type="Texture2D" uid="uid://cpoq4rs52lvlp" path="res://textures/decors/sidewalk.png" id="2_rcbih"]
 [ext_resource type="PackedScene" uid="uid://buq0ynyc8yxyp" path="res://scenes/roads/buildings/building.tscn" id="4_lf630"]
+[ext_resource type="PackedScene" uid="uid://b3x2al3gya72q" path="res://scenes/roads/props/trash_bin.tscn" id="5_y4gcj"]
 
 [sub_resource type="Curve2D" id="Curve2D_lane1"]
 _data = {
@@ -77,6 +78,12 @@ scale = Vector2(0.75, 0.75)
 [node name="Building" parent="Decor/building bloc2" unique_id=735830889 instance=ExtResource("4_lf630")]
 position = Vector2(-845.00006, -357)
 scale = Vector2(0.5, 0.5)
+
+[node name="TrashBin" parent="Decor" unique_id=1396989257 instance=ExtResource("5_y4gcj")]
+position = Vector2(-374, -90)
+
+[node name="TrashBin2" parent="Decor" unique_id=2123050120 instance=ExtResource("5_y4gcj")]
+position = Vector2(342, -325)
 
 [node name="Lanes" type="Node2D" parent="." unique_id=1707896400]
 

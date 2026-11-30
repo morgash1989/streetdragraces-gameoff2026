@@ -5,10 +5,10 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_42hcq"]
 size = Vector2(698, 698)
 
-[node name="Building" type="Node2D" unique_id=1268193614]
+[node name="Building" type="StaticBody2D" unique_id=1268193614 groups=["solid"]]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=12060443]
 texture = ExtResource("1_h7fgr")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Sprite2D" unique_id=77840871]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=77840871]
 shape = SubResource("RectangleShape2D_42hcq")

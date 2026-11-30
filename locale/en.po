@@ -325,9 +325,6 @@ msgstr "PARKED!  +%s"
 msgid "ACCIDENT !  Course perdue"
 msgstr "CRASH!  Race lost"
 
-msgid "Entrée pour continuer"
-msgstr "Enter to continue"
-
 # --- Pause ---
 
 msgid "PAUSE"

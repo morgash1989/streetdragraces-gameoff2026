@@ -215,10 +215,10 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | Fonction | Description |
 |---|---|
 | `_ready()` | Crée le `ColorRect` noir plein écran, transparent au départ. |
-| `change_scene(path)` | Fondu vers le noir, levée de la pause, changement de scène, puis fondu retour. Pendant le fondu, les clics sont bloqués et les nouveaux appels sont ignorés (`_busy`). |
+| `change_scene(path, fade_out = FADE_TIME)` | Fondu vers le noir en `fade_out` secondes (plus long après un accident), levée de la pause, changement de scène, puis fondu retour en `FADE_TIME`. Pendant le fondu, les clics sont bloqués et les nouveaux appels sont ignorés (`_busy`). |
 | `reload_scene()` | Recharge la scène courante. Sert au bouton « Recommencer » et à la touche R. |
 | `open_garage()` | Ouvre le garage. Règle `garage_back` : le menu principal si on en vient, sinon le choix des courses. |
-| `_fade_to(alpha)` | Tween de l'opacité du fondu. S'utilise avec `await`. |
+| `_fade_to(alpha, duration)` | Tween de l'opacité du fondu. S'utilise avec `await`. |
 
 > Comme un appel pendant un fondu est ignoré, un bouton ne doit rien modifier d'autre avant d'appeler `change_scene`, ou le faire de façon idempotente. Voir le bouton « Choix des courses » dans `results.gd`.
 
@@ -541,8 +541,9 @@ Race (Node2D, race.gd)
 
 **Script :** prépare la course à partir de `GameState.current_level()`, ou une course infinie si `GameState.endless_mode`. Gère le compte à rebours et la fin de course, puis envoie vers les résultats.
 
-- **Course de niveau** : la mise est prise au « GO ! », la course finit à la ligne d'arrivée.
-- **Course infinie** : `level` vaut `null` et `road.finish_distance` vaut `INF`. La circulation est lancée et le score compté à chaque frame. La course finit à l'arrêt sur une `ParkingSpot`, ou sur un accident : un choc avec un véhicule civil qui change la vitesse du joueur d'au moins `crash_speed_kmh`. En dessous, « FROTTEMENT » s'affiche, sans conséquence. Les murs et les obstacles ne causent jamais d'accident.
+- **Course de niveau** : la mise est prise au « GO ! », la course finit à la ligne d'arrivée, ou sur un accident (course et mise perdues).
+- **Course infinie** : `level` vaut `null` et `road.finish_distance` vaut `INF`. La circulation est lancée et le score compté à chaque frame. La course finit à l'arrêt sur une `ParkingSpot`, ou sur un accident.
+- **Accident** (tous les modes) : un choc qui change la vitesse du joueur d'au moins `crash_speed_kmh` contre un véhicule civil (en dessous, « FROTTEMENT » s'affiche, sans conséquence), ou d'au moins `solid_crash_speed_kmh` contre un décor solide : bâtiment ou feu tricolore (groupe `SOLID_GROUP`). La variation de vitesse vaut à peu près la vitesse d'un choc de face, et beaucoup moins quand on longe le bâtiment. Les murs de bord de route et les obstacles ne causent jamais d'accident.
 
 **Machine à états :** `COUNTDOWN` → `RACING` → `FINISHED`.
 
@@ -559,10 +560,13 @@ Race (Node2D, race.gd)
 | `ENDLESS_START` | Connecteur de la première tuile en course infinie (`&"2v"`). |
 | `PARKED_SPEED` | Sous 0,3 m/s, la voiture est considérée à l'arrêt sur une place de parking. |
 | `COLOR_SCRAPE` | Couleur du message « FROTTEMENT ». |
+| `SOLID_GROUP` | Groupe du décor solide (`&"solid"`), à mettre sur le `StaticBody2D` qui porte les `CollisionShape2D` : racine de `building.tscn`, `StaticBody2D` de `stoplight_1w.tscn` et `stoplight_2w.tscn`. |
+| `CRASH_FADE_TIME` | Après un accident, durée du fondu au noir vers les résultats (3 s). |
 
 **Exports :**
 
 - `crash_speed_kmh` (15 km/h) : variation de vitesse du joueur, dans un choc avec un civil, à partir de laquelle c'est un accident.
+- `solid_crash_speed_kmh` (30 km/h) : la même chose contre un décor solide (`SOLID_GROUP`).
 - `zoom_stopped` (1,1), `zoom_fast` (0,4), `zoom_fast_kmh` (100 km/h) : zoom de la caméra à l'arrêt et à `zoom_fast_kmh` ou plus. Entre les deux, il suit la vitesse du joueur (en avant comme en arrière).
 
 
@@ -577,12 +581,11 @@ Race (Node2D, race.gd)
 | `_on_go()` | Reçu au « GO ! » : passe en `RACING`, prend la mise (`GameState.take_bet()`, course de niveau seulement) démarre la circulation s'il y en a (`_with_traffic` : course infinie ou mode circulation ; pas avant, sinon un civil arrivé pendant le compte à rebours bloquerait le joueur sur la ligne) et appelle `launch()` sur les voitures. Abandonner pendant le compte à rebours ne coûte donc rien. |
 | `_finish_race()` | Passe en `FINISHED`, décide de la victoire et affiche « VICTOIRE ! » ou « PERDU... ». Après le délai, appelle `GameState.register_result()` puis change de scène vers les résultats. L'enregistrement attend la fin du délai pour prendre en compte un adversaire qui arrive juste après. |
 | `_update_endless()` | Ajoute au score les mètres gagnés vers l'avant (reculer ne compte pas) et met à jour le HUD. Si le joueur est arrêté sur une place de parking, la course finit. |
-| `_on_player_impact(other, delta_v)` | Reçu (en différé) quand le joueur percute quelque chose. Contre un civil : « FROTTEMENT » sous `crash_speed_kmh`, accident au-dessus. Les deux véhicules sont alors figés (`crash()`), puis `_lose_by_crash()` (course contre adversaire en mode circulation) ou `_end_endless(true)` est appelée. |
-| `_lose_by_crash()` | Mode circulation : passe en `FINISHED`, montre l'accident (`_show_crash()`), puis enregistre une défaite avec `crashed` (mise perdue) et passe aux résultats. |
-| `_show_crash(text)` | Fige la circulation, sort les autres civils de la simulation (ils restent en place), dessine en rouge les carrosseries des deux véhicules, affiche `text` et attend la touche Entrée (pas Espace ni le bouton A, qui passent les rapports). |
+| `_on_player_impact(other, delta_v)` | Reçu (en différé) quand le joueur percute quelque chose, dans tous les modes. Contre un civil : « FROTTEMENT » sous `crash_speed_kmh`, accident au-dessus. Contre un décor solide (`SOLID_GROUP`) : rien sous `solid_crash_speed_kmh`, accident au-dessus. En cas d'accident, le joueur (et le civil) sont figés (`crash()`), puis `_lose_by_crash()` (course de niveau) ou `_end_endless(true)` est appelée. |
+| `_lose_by_crash()` | Course de niveau : passe en `FINISHED`, montre l'accident (`_show_crash()`), enregistre une défaite avec `crashed` (mise perdue s'il y en a une) et passe aux résultats par un fondu au noir de `CRASH_FADE_TIME` (3 s). |
+| `_show_crash(text)` | Fige la circulation (les autres civils sortent de la simulation et restent en place) et affiche `text`. L'appelant passe ensuite aux résultats par un fondu de `CRASH_FADE_TIME` : on voit l'accident s'éteindre, sans touche à presser. |
 | `_is_parked() -> bool` | `true` si le centre du joueur est dans une `ParkingSpot` (groupe `parking_spots`). |
-| `_end_endless(crashed)` | Passe en `FINISHED`. Parking : affiche « GARÉ ! » avec le gain, et passe aux résultats après le délai. Accident : `_show_crash()` avec le gain, puis résultats. Appelle ensuite `GameState.register_endless_result()`. |
-| `_draw_hitboxes()` | Après un accident, dessine en rouge transparent les zones de collision des deux véhicules : la zone de contact apparaît plus foncée. |
+| `_end_endless(crashed)` | Passe en `FINISHED`. Parking : affiche « GARÉ ! » avec le gain, et passe aux résultats après le délai. Accident : `_show_crash()` avec le gain, puis fondu de `CRASH_FADE_TIME` vers les résultats. Appelle `GameState.register_endless_result()` avant de changer d'écran. |
 | `_crossing_time(car) -> float` | Instant exact du passage de la ligne, interpolé dans la frame, pour départager deux voitures arrivées dans la même frame. |
 | `_update_camera(delta)` | Rapproche le zoom de `_target_zoom()` et centre la caméra sur l'axe de la route, au-dessus du joueur. |
 | `_target_zoom() -> float` | Zoom visé à la vitesse actuelle du joueur, entre `zoom_stopped` et `zoom_fast`. |
@@ -1057,7 +1060,7 @@ Pour une piste tirée au hasard plutôt que posée à la main : faire les étape
 **Une tuile avec places de parking et obstacles**
 
 1. Instancier `scenes/roads/parking/parking_spot.tscn` dans une tuile, par exemple sur le bas-côté.
-2. Poser des obstacles (`scenes/roads/props/`) sur les trottoirs, et des `StaticBody2D` pour les murs des bâtiments si besoin.
+2. Poser des obstacles (`scenes/roads/props/`) sur les trottoirs, et des `StaticBody2D` pour les murs des bâtiments si besoin. Un décor qui doit causer un accident au-delà de 30 km/h (bâtiment, feu…) : mettre son `StaticBody2D` dans le groupe `solid`, avec ses `CollisionShape2D` en enfants directs.
 3. Ajouter la tuile au catalogue avec un `weight` assez bas pour que les places restent rares.
 
 **Un nouveau véhicule civil**

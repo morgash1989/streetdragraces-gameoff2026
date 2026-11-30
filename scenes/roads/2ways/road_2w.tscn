@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://ngrj04vas0ht" path="res://scenes/roads/road_tile.gd" id="1_tile"]
 [ext_resource type="Texture2D" uid="uid://cpoq4rs52lvlp" path="res://textures/decors/sidewalk.png" id="2_r8wpk"]
 [ext_resource type="Texture2D" uid="uid://dkg77t6a1bhio" path="res://textures/roads/road_2w.png" id="2_ror1w"]
-[ext_resource type="PackedScene" uid="uid://cwvhb4dw2jo5n" path="res://scenes/roads/props/cone.tscn" id="4_8upky"]
 [ext_resource type="PackedScene" uid="uid://b3x2al3gya72q" path="res://scenes/roads/props/trash_bin.tscn" id="5_5qb4j"]
 [ext_resource type="PackedScene" uid="uid://buq0ynyc8yxyp" path="res://scenes/roads/buildings/building.tscn" id="6_5qb4j"]
 
@@ -35,9 +34,6 @@ region_rect = Rect2(0, 0, 2880, 720)
 [node name="Sprite2D" type="Sprite2D" parent="Decor" unique_id=847665213]
 position = Vector2(0, -360)
 texture = ExtResource("2_ror1w")
-
-[node name="Cone" parent="Decor" unique_id=341198687 instance=ExtResource("4_8upky")]
-position = Vector2(-181, -270)
 
 [node name="TrashBin" parent="Decor" unique_id=1624801444 instance=ExtResource("5_5qb4j")]
 position = Vector2(183, -272)
