@@ -14,7 +14,7 @@ extends RigidBody2D
 
 func _ready() -> void:
 	mass = randi_range(50,500)
-	rotation = randf_range(0,360)
+	rotation_degrees = randf_range(0,360)
 	gravity_scale = 0.0
 	contact_monitor = true
 	max_contacts_reported = 2

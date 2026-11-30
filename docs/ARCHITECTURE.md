@@ -643,12 +643,15 @@ Les tuiles tirées au hasard sont rangées sous un nœud placé avant la piste, 
 | `reference_speed_kmh` | Vitesse qui donne un multiplicateur de 1 (100 km/h). |
 | `points_per_m` | Points par mètre avant multiplicateur (1). |
 | `money_per_point` | Argent par point (0,1 : 1 km à 100 km/h rapporte 100 $). |
-| `crash_penalty` | Part des gains perdue en cas d'accident (0,5). |
+| `crash_penalty` | Part des gains perdue en cas d'accident (0,5)... |
+| `crash_loss_cap` | ... sans dépasser cette somme (500 $). |
 
 | Fonction | Description |
 |---|---|
 | `add_distance(meters, speed)` | Appelée à chaque frame par la course avec les mètres parcourus et la vitesse (m/s). Met à jour `multiplier` et `points`. |
-| `earnings(crashed) -> int` | Argent gagné, moins la pénalité si `crashed`. |
+| `earnings(crashed) -> int` | Argent gagné : `total()`, moins `crash_loss()` si `crashed`. |
+| `total() -> int` | Argent gagné sans accident. |
+| `crash_loss() -> int` | Perte due à un accident : `crash_penalty` du total, plafonnée à `crash_loss_cap`. |
 
 ### Places de parking — `ParkingSpot`
 
@@ -922,7 +925,7 @@ Achat des améliorations (`GameState.upgrades`). Sous le titre : l'argent (`%Mon
 | `_menu_level_index` | Course sélectionnée en ouvrant le choix des courses : la suivante après une victoire, sinon la même. Calculée une seule fois, un double appui ne peut donc pas sauter de course. |
 | `_ready()` | Remplit l'écran selon le mode (fonctions ci-dessous), affiche l'argent (`%Money`), branche les boutons (dont Garage) et donne le focus au premier bouton utilisable. |
 | `_show_level(result)` | Course de niveau. Affiche le titre (« VICTOIRE ! » en vert, « DÉFAITE » ou « ACCIDENT ! » en rouge), le nom de la course (suivi de « avec circulation » dans ce mode), le temps du joueur, le temps de l'adversaire (ou le temps à battre), le record (avec « NOUVEAU RECORD ! » s'il y a lieu) et `%Gain` selon `gain` : mise gagnée, « mise rendue + 50 $ » (arrivée sans victoire en mode circulation) ou mise perdue. Après une victoire, s'il reste une course, « Choix des courses » prend le focus et ouvrira la liste sur la course suivante. « Rejouer » reprend la même mise, bornée à l'argent restant (course sans mise : rejoue sans mise), et le même mode (circulation ou non). Sans assez d'argent pour la mise min, il est désactivé (« Pas assez d'argent »). |
-| `_show_endless(result)` | Course infinie. Affiche « GARÉ ! » ou « ACCIDENT ! », la distance, le score, le record de points et le gain, avec la somme perdue dans l'accident s'il y a lieu. |
+| `_show_endless(result)` | Course infinie. Affiche « GARÉ ! » ou « ACCIDENT ! », la distance, le score, le record de points et le gain. Après un accident, `%Breakdown` détaille au-dessus du gain : le total, puis les réparations dues à l'accident (« Réparations : -500 $ »). |
 | `_on_menu_pressed()` | Sélectionne `_menu_level_index` et ouvre le choix des courses. |
 | `_time_text(seconds) -> String` | Formate un temps, ou affiche « — » si le temps est négatif (pas de temps). |
 

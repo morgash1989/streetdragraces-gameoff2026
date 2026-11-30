@@ -83,9 +83,16 @@ func _show_endless(result: Dictionary) -> void:
 	%BestTime.text = tr("Record : %s pts") % GameState.format_number(result.get("best_score", 0))
 	if result.get("new_record", false):
 		%BestTime.text += "  —  " + tr("NOUVEAU RECORD !")
-	%Gain.text = tr("Gain : +%s") % GameState.format_money(result.get("earnings", 0))
+	# Accident : le total, la perte (plafonnée), puis le gain final.
+	var earnings: int = result.get("earnings", 0)
+	var loss: int = result.get("crash_loss", 0)
+	%Breakdown.visible = crashed
 	if crashed:
-		%Gain.text += "  " + tr("(accident : -%s)") % GameState.format_money(result.get("crash_loss", 0))
+		%Breakdown.text = "%s\n%s" % [
+			tr("Total : %s") % GameState.format_money(earnings + loss),
+			tr("Réparations : -%s") % GameState.format_money(loss),
+		]
+	%Gain.text = tr("Gain : +%s") % GameState.format_money(earnings)
 	%Gain.modulate = COLOR_WIN
 
 

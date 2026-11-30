@@ -199,7 +199,7 @@ func _end_endless(crashed: bool) -> void:
 	else:
 		hud.show_message(tr("GARÉ !  +%s") % GameState.format_money(earnings), COLOR_WIN, RESULTS_DELAY)
 		await get_tree().create_timer(RESULTS_DELAY, false).timeout
-	var crash_loss := score.earnings(false) - earnings
+	var crash_loss := score.total() - earnings
 	GameState.register_endless_result(floori(score.points), player.distance, earnings, crash_loss, crashed)
 	SceneManager.change_scene(SceneManager.RESULTS, CRASH_FADE_TIME if crashed else SceneManager.FADE_TIME)
 

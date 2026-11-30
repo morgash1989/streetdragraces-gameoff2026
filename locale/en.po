@@ -401,5 +401,8 @@ msgstr "Score: %s pts"
 msgid "Gain : +%s"
 msgstr "Earnings: +%s"
 
-msgid "(accident : -%s)"
-msgstr "(crash: -%s)"
+msgid "Total : %s"
+msgstr "Total: %s"
+
+msgid "Réparations : -%s"
+msgstr "Repairs: -%s"
