@@ -63,4 +63,4 @@ func _process(_delta: float) -> void:
 
 func _on_player_feedback(kind: Car.Feedback) -> void:
 	var entry: Array = FEEDBACK[kind]
-	show_message(entry[0], entry[1])
+	show_message(tr(entry[0]), entry[1])

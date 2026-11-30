@@ -85,9 +85,9 @@ func describe(base: CarData, level: int) -> String:
 	apply(car, level)
 	match stat:
 		Stat.MASS:
-			return "Poids : %d kg" % roundi(car.mass)
+			return tr("Poids : %d kg") % roundi(car.mass)
 		Stat.GEARBOX:
-			return "%d rapports, %d km/h max" % [car.gear_count(), roundi(car.gear_top_speeds_kmh[-1])]
+			return tr("%d rapports, %d km/h max") % [car.gear_count(), roundi(car.gear_top_speeds_kmh[-1])]
 		Stat.SHIFT_WINDOW:
-			return "Zone parfaite : %d tr/min, zone de départ : %d tr/min" % [roundi(car.perfect_shift_max_rpm - car.perfect_shift_min_rpm), roundi(car.launch_max_rpm - car.launch_min_rpm)]
+			return tr("Zone parfaite : %d tr/min, zone de départ : %d tr/min") % [roundi(car.perfect_shift_max_rpm - car.perfect_shift_min_rpm), roundi(car.launch_max_rpm - car.launch_min_rpm)]
 	return ""

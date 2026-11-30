@@ -41,8 +41,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	%Money.text = "Argent : %s" % GameState.format_money(GameState.money)
-	%Unlock.text = "Niveau max ouvert : %d  —  chaque course gagnée en ouvre un de plus" % GameState.upgrade_cap()
+	%Money.text = tr("Argent : %s") % GameState.format_money(GameState.money)
+	%Unlock.text = tr("Niveau max ouvert : %d  —  chaque course gagnée en ouvre un de plus") % GameState.upgrade_cap()
 	for i in _buttons.size():
 		var upgrade := GameState.upgrades[i]
 		_buttons[i].text = _button_text(upgrade)
@@ -54,7 +54,7 @@ func _refresh() -> void:
 func _button_text(upgrade: UpgradeData) -> String:
 	var level := GameState.upgrade_level(upgrade)
 	var pips := "■".repeat(level) + "□".repeat(upgrade.max_level() - level)
-	var text := "%s  %s  —  " % [upgrade.display_name, pips]
+	var text := "%s  %s  —  " % [tr(upgrade.display_name), pips]
 	if level >= upgrade.max_level():
 		return text + "MAX"
 	return text + GameState.format_money(upgrade.next_cost(level))
@@ -70,26 +70,26 @@ func _select(upgrade: UpgradeData) -> void:
 	_selected = upgrade
 	var level := GameState.upgrade_level(upgrade)
 	var base := GameState.player_car
-	var lines := PackedStringArray([upgrade.description, ""])
+	var lines := PackedStringArray([tr(upgrade.description), ""])
 	var last := upgrade.level_number(upgrade.max_level())
 	if level > 0:
-		lines.append("Niveau %d / %d" % [upgrade.level_number(level), last])
+		lines.append(tr("Niveau %d / %d") % [upgrade.level_number(level), last])
 	else:
-		lines.append("Pas encore installé (niveau max %d)" % last)
+		lines.append(tr("Pas encore installé (niveau max %d)") % last)
 	if level >= upgrade.max_level():
 		lines.append(upgrade.describe(base, level))
-		lines.append("Amélioration au maximum.")
+		lines.append(tr("Amélioration au maximum."))
 	else:
 		var next := upgrade.next_level_number(level)
-		lines.append("Actuel : %s" % upgrade.describe(base, level))
-		lines.append("Niveau %d : %s" % [next, upgrade.describe(base, level + 1)])
+		lines.append(tr("Actuel : %s") % upgrade.describe(base, level))
+		lines.append(tr("Niveau %d : %s") % [next, upgrade.describe(base, level + 1)])
 		var cost := upgrade.next_cost(level)
 		if next > GameState.upgrade_cap():
-			lines.append("Verrouillé : gagne encore %d course(s) pour ouvrir le niveau %d." % [next - GameState.upgrade_cap(), next])
+			lines.append(tr("Verrouillé : gagne encore %d course(s) pour ouvrir le niveau %d.") % [next - GameState.upgrade_cap(), next])
 		elif GameState.money < cost:
-			lines.append("Il te manque %s." % GameState.format_money(cost - GameState.money))
+			lines.append(tr("Il te manque %s.") % GameState.format_money(cost - GameState.money))
 		else:
-			lines.append("Niveau suivant : %s." % GameState.format_money(cost))
+			lines.append(tr("Niveau suivant : %s.") % GameState.format_money(cost))
 	%Description.text = "\n".join(lines)
 
 
@@ -97,9 +97,9 @@ func _on_upgrade_pressed(upgrade: UpgradeData) -> void:
 	var level := GameState.upgrade_level(upgrade)
 	if GameState.buy_upgrade(upgrade):
 		_refresh()
-		%Feedback.text = "%s niveau %d installé !" % [upgrade.display_name, level + 1]
+		%Feedback.text = tr("%s niveau %d installé !") % [tr(upgrade.display_name), level + 1]
 		%Feedback.modulate = COLOR_BOUGHT
 	else:
 		# La raison est déjà dans la description.
-		%Feedback.text = "Achat impossible."
+		%Feedback.text = tr("Achat impossible.")
 		%Feedback.modulate = COLOR_DENIED

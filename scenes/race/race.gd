@@ -151,7 +151,7 @@ func _finish_race() -> void:
 		won = opponent_time < 0.0 or player_time <= opponent_time
 	else:
 		won = player_time <= level.target_time
-	hud.show_message("VICTOIRE !" if won else "PERDU...", COLOR_WIN if won else COLOR_LOSE, RESULTS_DELAY)
+	hud.show_message(tr("VICTOIRE !") if won else tr("PERDU..."), COLOR_WIN if won else COLOR_LOSE, RESULTS_DELAY)
 	await get_tree().create_timer(RESULTS_DELAY, false).timeout
 	# Enregistré après le délai pour avoir le temps de l'adversaire s'il arrive juste après.
 	GameState.register_result(player_time, opponent_time, won)
@@ -173,7 +173,7 @@ func _on_player_impact(other: Node, delta_v: float) -> void:
 	if state != State.RACING or not other is TrafficCar:
 		return
 	if delta_v * 3.6 < crash_speed_kmh:
-		hud.show_message("FROTTEMENT", COLOR_SCRAPE)
+		hud.show_message(tr("FROTTEMENT"), COLOR_SCRAPE)
 		return
 	_crashed = [player, other]
 	other.crash()
@@ -196,9 +196,9 @@ func _end_endless(crashed: bool) -> void:
 	player.finish()
 	var earnings := score.earnings(crashed)
 	if crashed:
-		await _show_crash("ACCIDENT !  +%s" % GameState.format_money(earnings))
+		await _show_crash(tr("ACCIDENT !  +%s") % GameState.format_money(earnings))
 	else:
-		hud.show_message("GARÉ !  +%s" % GameState.format_money(earnings), COLOR_WIN, RESULTS_DELAY)
+		hud.show_message(tr("GARÉ !  +%s") % GameState.format_money(earnings), COLOR_WIN, RESULTS_DELAY)
 		await get_tree().create_timer(RESULTS_DELAY, false).timeout
 	var crash_loss := score.earnings(false) - earnings
 	GameState.register_endless_result(floori(score.points), player.distance, earnings, crash_loss, crashed)
@@ -208,7 +208,7 @@ func _end_endless(crashed: bool) -> void:
 ## Course contre adversaire en mode circulation : un accident fait perdre la course et la mise.
 func _lose_by_crash() -> void:
 	state = State.FINISHED
-	await _show_crash("ACCIDENT !  Course perdue")
+	await _show_crash(tr("ACCIDENT !  Course perdue"))
 	GameState.register_result(-1.0, opponent_time, false, true)
 	SceneManager.change_scene(SceneManager.RESULTS)
 
@@ -219,7 +219,7 @@ func _show_crash(text: String) -> void:
 	traffic.process_mode = Node.PROCESS_MODE_DISABLED
 	_hitbox_overlay.queue_redraw()
 	_waiting_crash_confirm = true
-	hud.show_message("%s\nEntrée pour continuer" % text, COLOR_LOSE, INF)
+	hud.show_message("%s\n%s" % [text, tr("Entrée pour continuer")], COLOR_LOSE, INF)
 	await _crash_confirmed
 
 

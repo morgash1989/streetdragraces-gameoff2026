@@ -20,7 +20,7 @@ func _ready() -> void:
 	%TrafficToggle.toggled.connect(func(_on: bool) -> void: _on_bet_changed(%BetSlider.value))
 	%BetButton.pressed.connect(_on_bet_confirmed)
 	%CancelButton.pressed.connect(_close_bet)
-	%Money.text = "Argent : %s" % GameState.format_money(GameState.money)
+	%Money.text = tr("Argent : %s") % GameState.format_money(GameState.money)
 	for i in GameState.levels.size():
 		%LevelList.add_child(_make_level_button(i))
 	%LevelList.add_child(_make_endless_button())
@@ -37,7 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _make_level_button(index: int) -> Button:
 	var level := GameState.levels[index]
-	var button := _make_button("%d. %s  —  %d m" % [index + 1, level.title, roundi(level.get_distance_m())])
+	var button := _make_button("%d. %s  —  %d m" % [index + 1, tr(level.title), roundi(level.get_distance_m())])
 	button.disabled = _blocked_reason(index) != ""
 	if level.track != null and not GameState.is_unlocked(index):
 		button.icon = LOCK_ICON
@@ -48,7 +48,7 @@ func _make_level_button(index: int) -> Button:
 
 
 func _make_endless_button() -> Button:
-	var button := _make_button("∞  Course infinie")
+	var button := _make_button("∞  " + tr("Course infinie"))
 	button.pressed.connect(_start_endless)
 	button.focus_entered.connect(_show_endless_description)
 	button.mouse_entered.connect(_show_endless_description)
@@ -71,32 +71,32 @@ func _make_button(text: String) -> Button:
 func _blocked_reason(index: int) -> String:
 	var level := GameState.levels[index]
 	if level.track == null:
-		return "Pas encore de piste pour cette course."
+		return tr("Pas encore de piste pour cette course.")
 	if not GameState.is_unlocked(index):
-		return "Verrouillée : gagne la course précédente pour l'ouvrir."
+		return tr("Verrouillée : gagne la course précédente pour l'ouvrir.")
 	if not GameState.can_afford(level):
-		return "Il te faut au moins %s pour miser (tu as %s)." % [GameState.format_money(level.min_bet), GameState.format_money(GameState.money)]
+		return tr("Il te faut au moins %s pour miser (tu as %s).") % [GameState.format_money(level.min_bet), GameState.format_money(GameState.money)]
 	return ""
 
 
 func _show_description(index: int) -> void:
 	var level := GameState.levels[index]
-	var lines := PackedStringArray([level.description, ""])
+	var lines := PackedStringArray([tr(level.description), ""])
 	if level.opponent:
-		lines.append("Adversaire : %s" % level.opponent.display_name)
+		lines.append(tr("Adversaire : %s") % tr(level.opponent.display_name))
 	else:
-		lines.append("Contre-la-montre : %s à battre" % GameState.format_time(level.target_time))
+		lines.append(tr("Contre-la-montre : %s à battre") % GameState.format_time(level.target_time))
 	if level.has_bet():
-		lines.append("Mise : de %s à %s" % [GameState.format_money(level.min_bet), GameState.format_money(level.max_bet)])
+		lines.append(tr("Mise : de %s à %s") % [GameState.format_money(level.min_bet), GameState.format_money(level.max_bet)])
 	else:
-		lines.append("Sans mise")
+		lines.append(tr("Sans mise"))
 	if GameState.best_times.has(index):
-		lines.append("Record : %s" % GameState.format_time(GameState.best_times[index]))
+		lines.append(tr("Record : %s") % GameState.format_time(GameState.best_times[index]))
 	if level.has_bet():
 		if GameState.has_traffic_mode(index):
-			lines.append("Mode circulation : ouvert, à choisir avec la mise.")
+			lines.append(tr("Mode circulation : ouvert, à choisir avec la mise."))
 		else:
-			lines.append("Mode circulation : gagne cette course pour l'ouvrir.")
+			lines.append(tr("Mode circulation : gagne cette course pour l'ouvrir."))
 	var reason := _blocked_reason(index)
 	if reason != "":
 		lines.append("")
@@ -105,9 +105,9 @@ func _show_description(index: int) -> void:
 
 
 func _show_endless_description() -> void:
-	var text := ENDLESS_DESCRIPTION
+	var text := tr(ENDLESS_DESCRIPTION)
 	if GameState.best_endless_score > 0:
-		text += "\n\nRecord : %s pts" % GameState.format_number(GameState.best_endless_score)
+		text += "\n\n" + tr("Record : %s pts") % GameState.format_number(GameState.best_endless_score)
 	%Description.text = text
 
 
@@ -148,21 +148,21 @@ func _close_bet() -> void:
 
 func _on_bet_changed(value: float) -> void:
 	var amount := roundi(value)
-	%BetLabel.text = "Mise : %s" % GameState.format_money(amount)
-	var lines := PackedStringArray(["%s — de %s à %s (tu as %s)." % [
-		_bet_level.title,
+	%BetLabel.text = tr("Mise : %s") % GameState.format_money(amount)
+	var lines := PackedStringArray([tr("%s — de %s à %s (tu as %s).") % [
+		tr(_bet_level.title),
 		GameState.format_money(_bet_level.min_bet),
 		GameState.format_money(_bet_level.max_bet),
 		GameState.format_money(GameState.money),
 	], ""])
 	if _traffic_chosen():
-		lines.append("Avec circulation, en sens inverse : attention à ta voie !")
-		lines.append("Victoire : mise triplée, tu récupères %s." % GameState.format_money(amount * GameState.TRAFFIC_WIN_MULTIPLIER))
-		lines.append("Arrivée sans victoire : mise rendue + %s." % GameState.format_money(GameState.TRAFFIC_FINISH_BONUS))
-		lines.append("Accident, abandon ou nouveau départ : mise perdue.")
+		lines.append(tr("Avec circulation, en sens inverse : attention à ta voie !"))
+		lines.append(tr("Victoire : mise triplée, tu récupères %s.") % GameState.format_money(amount * GameState.TRAFFIC_WIN_MULTIPLIER))
+		lines.append(tr("Arrivée sans victoire : mise rendue + %s.") % GameState.format_money(GameState.TRAFFIC_FINISH_BONUS))
+		lines.append(tr("Accident, abandon ou nouveau départ : mise perdue."))
 	else:
-		lines.append("Victoire : mise doublée, tu récupères %s." % GameState.format_money(amount * 2))
-		lines.append("Défaite, abandon ou nouveau départ : mise perdue.")
+		lines.append(tr("Victoire : mise doublée, tu récupères %s.") % GameState.format_money(amount * 2))
+		lines.append(tr("Défaite, abandon ou nouveau départ : mise perdue."))
 	%Description.text = "\n".join(lines)
 
 

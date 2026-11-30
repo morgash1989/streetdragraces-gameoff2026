@@ -39,7 +39,8 @@ Godot 4.7, GDScript, 2D vue de dessus, résolution de base 1280×720.
 6. [Écrans d'interface](#écrans-dinterface--scenesui)
 7. [Input Map](#input-map)
 8. [Sons et générateur](#sons-et-générateur)
-9. [Ajouter du contenu](#ajouter-du-contenu)
+9. [Traduction](#traduction)
+10. [Ajouter du contenu](#ajouter-du-contenu)
 
 ---
 
@@ -78,6 +79,9 @@ tools/
   generate_sfx.gd      Générateur des sons placeholder (à lancer à la main)
   check_road_tiles.gd  Vérifie le catalogue de tuiles et la piste de chaque course
   generate_tracks.gd   Retire les tuiles des pistes avec les règles de la course infinie
+  check_translations.gd  Vérifie la traduction anglaise (textes manquants ou obsolètes)
+locale/
+  en.po                Traduction anglaise (clés = textes français)
 ui/
   theme.tres           Thème global (taille de police 26)
 ```
@@ -152,6 +156,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `bet` | Mise choisie pour la course en cours. Réglée par `level_select`, prise par `take_bet()`. |
 | `last_result` | Résultat de la dernière course, lu par l'écran de résultats. |
 | `master_volume`, `fullscreen`, `steering_assist` | Réglages, sauvegardés. `steering_assist` (aide à la conduite, active par défaut) : voir `PlayerInput`. |
+| `language` | Langue choisie dans les options (`"fr"`, `"en"`), sauvegardée. `""` = celle du système (`get_language()`). |
 
 **Fonctions**
 
@@ -172,12 +177,14 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `can_buy_upgrade(upgrade) -> bool` | Le niveau suivant existe, est ouvert par les victoires, et l'argent suffit. |
 | `buy_upgrade(upgrade) -> bool` | Paie et monte d'un niveau si `can_buy_upgrade()`, puis sauvegarde. |
 | `register_endless_result(points, distance, earnings, crash_loss, crashed)` | Appelée à la fin d'une course infinie. Ajoute les gains, met à jour le record de points, remplit `last_result` puis sauvegarde. |
-| `apply_settings()` | Règle le volume du bus audio principal et passe en plein écran ou en fenêtré si besoin. |
+| `apply_settings()` | Règle le volume du bus audio principal, passe en plein écran ou en fenêtré si besoin, et règle la langue (`TranslationServer.set_locale()`). |
+| `get_language() -> String` | Langue affichée : `language`, sinon le français si le système est en français, sinon l'anglais. |
+| `_load_translations()` | Au démarrage : ajoute `locale/en.po` et une traduction française où chaque texte se traduit par lui-même (voir [Traduction](#traduction)). |
 | `save_game()` | Écrit la progression, l'argent et les réglages dans `user://save.cfg`. |
 | `load_game()` | Relit le fichier s'il existe. Sinon garde les valeurs par défaut. |
 | `static format_time(seconds) -> String` | Formate un temps : `"12.345 s"`. |
-| `static format_money(amount) -> String` | Formate une somme : `"12 345 $"`. |
-| `static format_number(value) -> String` | Entier avec une espace tous les trois chiffres. |
+| `static format_money(amount) -> String` | Formate une somme : `"12 345 $"` en français, `"$12,345"` en anglais (format `"%s $"` traduit). |
+| `static format_number(value) -> String` | Entier avec un séparateur tous les trois chiffres : une espace en français, une virgule sinon. |
 
 `register_result()` remplit `last_result` avec les clés suivantes :
 
@@ -918,11 +925,14 @@ Achat des améliorations (`GameState.upgrades`). Sous le titre : l'argent (`%Mon
 
 ### options.tscn / options.gd
 
-Réglages : volume, plein écran, aide à la conduite, et rappel des contrôles (texte fixe dans la scène).
+Réglages : volume, langue, plein écran, aide à la conduite, et rappel des contrôles (texte fixe dans la scène).
+
+`LANGUAGES` liste les langues proposées dans `%LanguageOption` : code de locale et nom dans sa propre langue (la liste n'est pas traduite, `auto_translate_mode` désactivé).
 
 | Fonction | Description |
 |---|---|
 | `_ready()` | Initialise les contrôles avec les valeurs de `GameState` et les branche. |
+| `_on_language_selected(index)` | Règle `GameState.language` et l'applique : les textes fixes des scènes se traduisent tout seuls. |
 | `_on_volume_changed(value)` | Applique le volume immédiatement. |
 | `_on_fullscreen_toggled(enabled)` | Bascule le plein écran immédiatement. |
 | `_on_assist_toggled(enabled)` | Active ou coupe l'aide à la conduite. |
@@ -997,7 +1007,31 @@ Les paramètres se trouvent en haut du script : régimes et brillance des boucle
 
 ---
 
+## Traduction
+
+Le jeu est écrit en français, et **le texte français sert de clé** : `locale/en.po` associe chaque texte français (`msgid`) à sa traduction anglaise (`msgstr`). Le français est la langue de repli : un texte sans traduction reste en français.
+
+- **Textes fixes des scènes** (`text` d'un Label, d'un Button…) : traduits automatiquement par Godot à l'affichage, et de nouveau quand la langue change.
+- **Textes écrits par les scripts** : passés par `tr()`, avant le formatage : `tr("Argent : %s") % montant`. Un texte composé de morceaux se traduit morceau par morceau.
+- **Données** (`title` et `description` des courses, `display_name` des voitures et des améliorations) : `tr()` à l'affichage.
+- **Nombres et argent** : `GameState.format_number()` et `format_money()` suivent la langue (« 12 345 $ » / « $12,345 »).
+- **Langue** : choisie dans les options, sinon celle du système (français si le système est en français, anglais sinon). Voir `GameState.get_language()`.
+
+`GameState._load_translations()` ajoute aussi une traduction française où chaque texte se traduit par lui-même. Sans elle, Godot afficherait l'anglais en français, parce que l'anglais est la langue de repli du projet (`internationalization/locale/fallback`).
+
+**Vérifier la traduction** : signale les textes du jeu sans traduction (`tr()`, textes des scènes, titres et descriptions des `.tres`) et les traductions qui ne correspondent plus à aucun texte (texte français modifié depuis) :
+
+```
+godot --headless --path . --script res://tools/check_translations.gd
+```
+
+**Ajouter une langue** : copier `locale/en.po` (par exemple en `es.po`), régler l'en-tête `Language: es` et traduire les `msgstr`. L'ajouter dans `GameState._load_translations()` et dans `LANGUAGES` de `options.gd`. Un éditeur de `.po` comme Poedit facilite le travail.
+
+---
+
 ## Ajouter du contenu
+
+**Un nouveau texte affiché** : l'écrire en français, avec `tr()` s'il est écrit par un script, ajouter sa traduction dans `locale/en.po`, puis lancer `tools/check_translations.gd`.
 
 **Une nouvelle course**
 

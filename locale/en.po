@@ -1,0 +1,408 @@
+# Traduction anglaise de Street Drag Races.
+# msgid : le texte français tel qu'il est écrit dans le jeu (scènes, scripts, .tres).
+# msgstr : sa traduction. Un msgid qui ne correspond plus exactement au texte du jeu
+# n'est plus utilisé : le texte reste en français. Vérifier avec tools/check_translations.gd.
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+# --- Formats ---
+
+msgid "%s $"
+msgstr "$%s"
+
+# « Nom : valeur » : pas d'espace avant les deux-points en anglais.
+msgid "%s : %s"
+msgstr "%s: %s"
+
+# --- Menu principal ---
+
+msgid "Jouer"
+msgstr "Play"
+
+msgid "Garage"
+msgstr "Garage"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "Crédits"
+msgstr "Credits"
+
+msgid "Quitter"
+msgstr "Quit"
+
+msgid "Retour"
+msgstr "Back"
+
+# --- Options ---
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Langue"
+msgstr "Language"
+
+msgid "Plein écran"
+msgstr "Fullscreen"
+
+msgid "Aide à la conduite (réalignement)"
+msgstr "Steering assist (auto-straighten)"
+
+msgid "Contrôles"
+msgstr "Controls"
+
+msgid ""
+"Accélérer : flèche haut / Z  —  gâchette droite\n"
+"Freiner : flèche bas / S  —  gâchette gauche\n"
+"Changer de voie : flèches gauche/droite / Q-D  —  croix, stick gauche\n"
+"Monter un rapport : Espace / E  —  A, RB\n"
+"Descendre un rapport : Shift / A  —  X, LB\n"
+"Pause : Échap / P  —  Start        Recommencer : R  —  Back"
+msgstr ""
+"Accelerate: Up arrow / W  —  right trigger\n"
+"Brake: Down arrow / S  —  left trigger\n"
+"Change lane: Left/Right arrows / A-D  —  D-pad, left stick\n"
+"Shift up: Space / E  —  A, RB\n"
+"Shift down: Shift / Q  —  X, LB\n"
+"Pause: Esc / P  —  Start        Restart: R  —  Back"
+
+# --- Crédits ---
+
+msgid "CRÉDITS"
+msgstr "CREDITS"
+
+msgid ""
+"Un jeu réalisé pour la GitHub Game Off 2026\n"
+"\n"
+"Programmation et game design : Ton nom\n"
+"\n"
+"Moteur : Godot Engine\n"
+"\n"
+"(Ajoute ici les assets utilisés et leurs licences)"
+msgstr ""
+"A game made for GitHub Game Off 2026\n"
+"\n"
+"Programming and game design: Your name\n"
+"\n"
+"Engine: Godot Engine\n"
+"\n"
+"(Add the assets used and their licenses here)"
+
+# --- Choix des courses ---
+
+msgid "CHOISIS TA COURSE"
+msgstr "PICK YOUR RACE"
+
+msgid "Argent : %s"
+msgstr "Money: %s"
+
+msgid "Course infinie"
+msgstr "Endless race"
+
+msgid "Une route sans fin et de la circulation. Chaque mètre rapporte, d'autant plus que tu roules vite. Gare-toi sur une place de parking pour encaisser : un accident te coûte une partie des gains."
+msgstr "An endless road with traffic. Every meter pays, and the faster you drive, the more it pays. Park in a parking spot to cash in: a crash costs you part of your winnings."
+
+msgid "Pas encore de piste pour cette course."
+msgstr "No track for this race yet."
+
+msgid "Verrouillée : gagne la course précédente pour l'ouvrir."
+msgstr "Locked: win the previous race to unlock it."
+
+msgid "Il te faut au moins %s pour miser (tu as %s)."
+msgstr "You need at least %s to bet (you have %s)."
+
+msgid "Adversaire : %s"
+msgstr "Opponent: %s"
+
+msgid "Contre-la-montre : %s à battre"
+msgstr "Time trial: beat %s"
+
+msgid "Mise : de %s à %s"
+msgstr "Bet: %s to %s"
+
+msgid "Sans mise"
+msgstr "No bet"
+
+msgid "Record : %s"
+msgstr "Record: %s"
+
+msgid "Record : %s pts"
+msgstr "Record: %s pts"
+
+msgid "Mode circulation : ouvert, à choisir avec la mise."
+msgstr "Traffic mode: unlocked, pick it with your bet."
+
+msgid "Mode circulation : gagne cette course pour l'ouvrir."
+msgstr "Traffic mode: win this race to unlock it."
+
+msgid "Mise : %s"
+msgstr "Bet: %s"
+
+msgid "Avec circulation"
+msgstr "With traffic"
+
+msgid "Parier et courir"
+msgstr "Bet and race"
+
+msgid "Annuler"
+msgstr "Cancel"
+
+msgid "%s — de %s à %s (tu as %s)."
+msgstr "%s — from %s to %s (you have %s)."
+
+msgid "Avec circulation, en sens inverse : attention à ta voie !"
+msgstr "With oncoming traffic: watch your lane!"
+
+msgid "Victoire : mise triplée, tu récupères %s."
+msgstr "Win: bet tripled, you get %s back."
+
+msgid "Arrivée sans victoire : mise rendue + %s."
+msgstr "Finish without winning: bet returned + %s."
+
+msgid "Accident, abandon ou nouveau départ : mise perdue."
+msgstr "Crash, quit or restart: bet lost."
+
+msgid "Victoire : mise doublée, tu récupères %s."
+msgstr "Win: bet doubled, you get %s back."
+
+msgid "Défaite, abandon ou nouveau départ : mise perdue."
+msgstr "Loss, quit or restart: bet lost."
+
+# --- Courses et adversaires (data/levels, data/cars) ---
+
+msgid "Premier run"
+msgstr "First run"
+
+msgid "Personne en face, juste toi et le chrono. Passe les rapports quand l'aiguille est dans la zone verte."
+msgstr "Nobody to race, just you and the clock. Shift gears when the needle is in the green zone."
+
+msgid "Le Rookie"
+msgstr "The Rookie"
+
+msgid "Un petit nouveau qui veut se faire un nom. Montre-lui comment on démarre."
+msgstr "A newcomer who wants to make a name for himself. Show him how to launch."
+
+msgid "Boulevard de nuit"
+msgstr "Night Boulevard"
+
+msgid "Vipère connaît le boulevard par cœur. Chaque passage de rapport compte."
+msgstr "Viper knows the boulevard by heart. Every gear shift counts."
+
+msgid "Le demi-mile"
+msgstr "The Half Mile"
+
+msgid "804 mètres. Vipère veut sa revanche sur une plus longue distance."
+msgstr "804 meters. Viper wants a rematch over a longer distance."
+
+msgid "Le Boss du quartier"
+msgstr "The Neighborhood Boss"
+
+msgid "Personne ne l'a jamais battu. Ça commence ce soir."
+msgstr "Nobody has ever beaten him. That changes tonight."
+
+msgid "Vipère"
+msgstr "Viper"
+
+msgid "Le Boss"
+msgstr "The Boss"
+
+# --- Garage (data/upgrades) ---
+
+msgid "GARAGE"
+msgstr "GARAGE"
+
+msgid "Niveau max ouvert : %d  —  chaque course gagnée en ouvre un de plus"
+msgstr "Max level unlocked: %d  —  every race won unlocks one more"
+
+msgid "Niveau %d / %d"
+msgstr "Level %d / %d"
+
+msgid "Pas encore installé (niveau max %d)"
+msgstr "Not installed yet (max level %d)"
+
+msgid "Amélioration au maximum."
+msgstr "Fully upgraded."
+
+msgid "Actuel : %s"
+msgstr "Current: %s"
+
+msgid "Niveau %d : %s"
+msgstr "Level %d: %s"
+
+msgid "Verrouillé : gagne encore %d course(s) pour ouvrir le niveau %d."
+msgstr "Locked: win %d more race(s) to unlock level %d."
+
+msgid "Il te manque %s."
+msgstr "You are %s short."
+
+msgid "Niveau suivant : %s."
+msgstr "Next level: %s."
+
+msgid "%s niveau %d installé !"
+msgstr "%s level %d installed!"
+
+msgid "Achat impossible."
+msgstr "Can't buy that."
+
+msgid "Allègement"
+msgstr "Weight reduction"
+
+msgid "Sièges baquets, vitres en plexi, banquette arrière à la casse : moins de poids, plus d'accélération. Mais une voiture légère se fait plus facilement bousculer."
+msgstr "Bucket seats, plexiglass windows, back seat to the scrapyard: less weight, more acceleration. But a light car gets pushed around more easily."
+
+msgid "Boîte de vitesses"
+msgstr "Gearbox"
+
+msgid "Swap pour une boîte 6 vitesses : un 6e rapport plus long, pour aller chercher plus de vitesse de pointe."
+msgstr "Swap to a 6-speed gearbox: a longer 6th gear for a higher top speed."
+
+msgid "Embrayage"
+msgstr "Clutch"
+
+msgid "Embrayage renforcé : les zones de départ parfait et de passage parfait s'élargissent."
+msgstr "Heavy-duty clutch: the perfect launch and perfect shift zones get wider."
+
+msgid "Poids : %d kg"
+msgstr "Weight: %d kg"
+
+msgid "%d rapports, %d km/h max"
+msgstr "%d gears, %d km/h top speed"
+
+msgid "Zone parfaite : %d tr/min, zone de départ : %d tr/min"
+msgstr "Perfect zone: %d rpm, launch zone: %d rpm"
+
+# --- Course ---
+
+msgid "Dose l'accélérateur pour garder l'aiguille dans la zone bleue !"
+msgstr "Feather the throttle to keep the needle in the blue zone!"
+
+msgid "PRÊT ?"
+msgstr "READY?"
+
+msgid "GO !"
+msgstr "GO!"
+
+msgid "PARFAIT !"
+msgstr "PERFECT!"
+
+msgid "BIEN"
+msgstr "GOOD"
+
+msgid "TROP TÔT"
+msgstr "TOO EARLY"
+
+msgid "TROP TARD"
+msgstr "TOO LATE"
+
+msgid "DÉPART PARFAIT !"
+msgstr "PERFECT LAUNCH!"
+
+msgid "PATINAGE !"
+msgstr "WHEELSPIN!"
+
+msgid "DÉPART MOU"
+msgstr "BOGGED LAUNCH"
+
+msgid "VICTOIRE !"
+msgstr "VICTORY!"
+
+msgid "PERDU..."
+msgstr "LOST..."
+
+msgid "FROTTEMENT"
+msgstr "SCRAPE"
+
+msgid "ACCIDENT !  +%s"
+msgstr "CRASH!  +%s"
+
+msgid "GARÉ !  +%s"
+msgstr "PARKED!  +%s"
+
+msgid "ACCIDENT !  Course perdue"
+msgstr "CRASH!  Race lost"
+
+msgid "Entrée pour continuer"
+msgstr "Enter to continue"
+
+# --- Pause ---
+
+msgid "PAUSE"
+msgstr "PAUSE"
+
+msgid "Reprendre"
+msgstr "Resume"
+
+msgid "Recommencer"
+msgstr "Restart"
+
+msgid "Quitter la course"
+msgstr "Quit race"
+
+msgid "gains perdus"
+msgstr "winnings lost"
+
+msgid "mise perdue"
+msgstr "bet lost"
+
+# --- Résultats ---
+
+msgid "ACCIDENT !"
+msgstr "CRASH!"
+
+msgid "DÉFAITE"
+msgstr "DEFEAT"
+
+msgid "GARÉ !"
+msgstr "PARKED!"
+
+msgid "avec circulation"
+msgstr "with traffic"
+
+msgid "Ton temps : %s"
+msgstr "Your time: %s"
+
+msgid "Temps à battre : %s"
+msgstr "Time to beat: %s"
+
+msgid "NOUVEAU RECORD !"
+msgstr "NEW RECORD!"
+
+msgid "Mise gagnée : +%s"
+msgstr "Bet won: +%s"
+
+msgid "mise triplée"
+msgstr "bet tripled"
+
+msgid "Course finie : mise rendue + %s"
+msgstr "Race finished: bet returned + %s"
+
+msgid "Mise perdue : -%s"
+msgstr "Bet lost: -%s"
+
+msgid "Rejouer"
+msgstr "Retry"
+
+msgid "Rejouer (%s)"
+msgstr "Retry (%s)"
+
+msgid "Pas assez d'argent"
+msgstr "Not enough money"
+
+msgid "Choix des courses"
+msgstr "Race selection"
+
+msgid "Distance : %s m"
+msgstr "Distance: %s m"
+
+msgid "Score : %s pts"
+msgstr "Score: %s pts"
+
+msgid "Gain : +%s"
+msgstr "Earnings: +%s"
+
+msgid "(accident : -%s)"
+msgstr "(crash: -%s)"

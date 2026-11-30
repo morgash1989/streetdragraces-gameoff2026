@@ -14,12 +14,12 @@ const COLOR_GO := Color(0.3, 1.0, 0.4)
 
 func start() -> void:
 	show()
-	_label.text = "PRÊT ?"
+	_label.text = tr("PRÊT ?")
 	await _wait(READY_TIME)
 	for number in ["3", "2", "1"]:
 		_label.text = number
 		await _wait(STEP_TIME)
-	_label.text = "GO !"
+	_label.text = tr("GO !")
 	_label.modulate = COLOR_GO
 	_hint.hide()
 	go.emit()

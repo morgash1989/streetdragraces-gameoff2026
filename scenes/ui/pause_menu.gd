@@ -8,10 +8,10 @@ func _ready() -> void:
 	%RestartButton.pressed.connect(SceneManager.reload_scene)
 	%QuitButton.pressed.connect(SceneManager.change_scene.bind(SceneManager.LEVEL_SELECT))
 	# Quitter ou recommencer en course fait perdre la mise prise au départ, ou les gains en cours.
-	var loss := "gains perdus" if GameState.endless_mode else "mise perdue" if GameState.bet > 0 else ""
+	var loss := tr("gains perdus") if GameState.endless_mode else tr("mise perdue") if GameState.bet > 0 else ""
 	if loss:
-		%RestartButton.text += " (%s)" % loss
-		%QuitButton.text += " (%s)" % loss
+		%RestartButton.text = "%s (%s)" % [tr("Recommencer"), loss]
+		%QuitButton.text = "%s (%s)" % [tr("Quitter la course"), loss]
 
 
 func _unhandled_input(event: InputEvent) -> void:

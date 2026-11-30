@@ -52,11 +52,35 @@ var master_volume := 1.0
 var fullscreen := false
 ## Aide à la conduite : la voiture du joueur se réaligne quand la direction est au neutre.
 var steering_assist := true
+## Langue choisie dans les options (code de locale), "" = celle du système (get_language()).
+var language := ""
 
 
 func _ready() -> void:
+	_load_translations()
 	load_game()
 	apply_settings()
+
+
+## Les textes du jeu sont écrits en français, qui sert de clé : locale/en.po les traduit en
+## anglais. Le français a quand même besoin de sa traduction (chaque texte vers lui-même) :
+## sans elle, Godot prendrait la langue de repli du projet, l'anglais.
+func _load_translations() -> void:
+	var english: Translation = preload("res://locale/en.po")
+	var french := Translation.new()
+	french.locale = "fr"
+	for message in english.get_message_list():
+		french.add_message(message, message)
+	TranslationServer.add_translation(english)
+	TranslationServer.add_translation(french)
+
+
+## Langue affichée : celle choisie, sinon le français si le système est en français,
+## sinon l'anglais.
+func get_language() -> String:
+	if language != "":
+		return language
+	return "fr" if OS.get_locale_language() == "fr" else "en"
 
 
 func current_level() -> LevelData:
@@ -182,6 +206,8 @@ func apply_settings() -> void:
 	var is_fullscreen := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 	if is_fullscreen != fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	if TranslationServer.get_locale() != get_language():
+		TranslationServer.set_locale(get_language())
 
 
 func save_game() -> void:
@@ -195,6 +221,7 @@ func save_game() -> void:
 	config.set_value("settings", "master_volume", master_volume)
 	config.set_value("settings", "fullscreen", fullscreen)
 	config.set_value("settings", "steering_assist", steering_assist)
+	config.set_value("settings", "language", language)
 	config.save(SAVE_PATH)
 
 
@@ -212,22 +239,25 @@ func load_game() -> void:
 	master_volume = config.get_value("settings", "master_volume", 1.0)
 	fullscreen = config.get_value("settings", "fullscreen", false)
 	steering_assist = config.get_value("settings", "steering_assist", true)
+	language = config.get_value("settings", "language", "")
 
 
 static func format_time(seconds: float) -> String:
 	return "%.3f s" % seconds
 
 
-## « 12 345 $ »
+## « 12 345 $ » en français, « $12,345 » en anglais (format traduit dans locale/).
 static func format_money(amount: int) -> String:
-	return "%s $" % format_number(amount)
+	return TranslationServer.translate("%s $") % format_number(amount)
 
 
-## Entier avec une espace tous les trois chiffres.
+## Entier avec un séparateur tous les trois chiffres : une espace en français, une virgule
+## sinon.
 static func format_number(value: int) -> String:
+	var separator := " " if TranslationServer.get_locale().begins_with("fr") else ","
 	var digits := str(absi(value))
 	var text := ""
 	while digits.length() > 3:
-		text = " " + digits.right(3) + text
+		text = separator + digits.right(3) + text
 		digits = digits.left(-3)
 	return ("-" if value < 0 else "") + digits + text
