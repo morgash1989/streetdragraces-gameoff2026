@@ -86,7 +86,7 @@ ui/
 
 ```
 main_menu ──► level_select ──► race ──► results ──► race (rejouer)
-    │          (choix mise)      │          ├──────► level_select (choix des courses / course suivante)
+    │          (choix mise)      │          ├──────► level_select (sur la course suivante après une victoire)
     │               │            │          └──────► garage
     │               └──► garage  └── pause_menu (superposé) ──► level_select
     ├──► garage (Retour : main_menu ; ouvert ailleurs, Retour : level_select)
@@ -98,6 +98,7 @@ main_menu ──► level_select ──► race ──► results ──► race
 
 - **Course tuto** (`level_01`, contre-la-montre sans adversaire) : pas de mise, elle sert juste à débloquer la course suivante. Plus généralement, une course sans adversaire se lance sans mise (`LevelData.has_bet()`).
 - **Courses contre adversaire** : on choisit une mise dans `level_select`, entre `min_bet` et `max_bet` de la course. Elle est prise au « GO ! ». Gagner rend la mise doublée et débloque la course suivante. Perdre, abandonner ou recommencer après le départ fait perdre la mise.
+- **Mode circulation** (courses avec mise, ouvert une fois la course gagnée ; case « Avec circulation » du choix de la mise) : la même course avec des civils en sens inverse (`Traffic.way`). Victoire : mise triplée (`TRAFFIC_WIN_MULTIPLIER`). Arrivée sans victoire : mise rendue + 50 $ (`TRAFFIC_FINISH_BONUS`). Accident (comme en course infinie) : course et mise perdues.
 - **Course infinie** (dernier bouton de `level_select`, toujours ouvert) : c'est là qu'on gagne de l'argent. Chaque mètre rapporte des points, multipliés par la vitesse ([EndlessScore](#endlessscore--endless_scoregd)). La course finit en s'arrêtant sur une [place de parking](#places-de-parking--parkingspot) : on encaisse tout. Elle finit aussi sur un accident avec la [circulation](#circulation--scenestraffic), qui retire une partie des gains.
 - **Garage** (menu principal, choix des courses, résultats) : l'argent achète des améliorations de la voiture ([UpgradeData](#upgradedata--dataupgrade_datagd)), niveau par niveau. Les victoires ouvrent les niveaux : 1 au départ, +1 par course gagnée au moins une fois (`GameState.upgrade_cap()`). La course utilise `GameState.get_player_car()`, la voiture de base avec les niveaux achetés.
 
@@ -130,7 +131,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 
 `extends Node`. Garde la progression, l'argent, les réglages et la course en cours. Sauvegarde dans `user://save.cfg`.
 
-**Constantes :** `SAVE_PATH`, `STARTING_MONEY` (300 $, argent d'une nouvelle partie).
+**Constantes :** `SAVE_PATH`, `STARTING_MONEY` (300 $, argent d'une nouvelle partie), `TRAFFIC_WIN_MULTIPLIER` (3 : mise triplée en cas de victoire en mode circulation), `TRAFFIC_FINISH_BONUS` (50 $ en plus de la mise rendue quand on finit sans gagner en mode circulation).
 
 **Variables**
 
@@ -143,6 +144,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `upgrade_levels` | Dictionnaire `id d'amélioration → niveau acheté` (sauvegardé). |
 | `current_level_index` | Index de la course choisie. |
 | `endless_mode` | `true` pour une course infinie : route tirée au hasard, sans adversaire ni arrivée. Réglé par `level_select`. |
+| `traffic_mode` | `true` pour une course contre adversaire avec circulation. Réglé par `level_select` avec la mise, gardé par « Rejouer ». |
 | `unlocked_count` | Nombre de courses débloquées (1 au départ). |
 | `best_times` | Dictionnaire `index de course → meilleur temps (s)`. |
 | `best_endless_score` | Record de points en course infinie. |
@@ -162,7 +164,8 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `can_afford(level) -> bool` | `true` si la course est sans mise, ou si l'argent couvre sa mise min. |
 | `max_bet(level) -> int` | Mise max possible : `max_bet` de la course, borné par l'argent. |
 | `take_bet()` | Appelée par la course au « GO ! » : met `bet` à 0 si la course est sans mise (pas d'adversaire), sinon borne `bet` à l'argent disponible, le retire et sauvegarde. Abandonner ensuite ne le rend pas. |
-| `register_result(player_time, opponent_time, won)` | Appelée par la course à l'arrivée. Met à jour le record. En cas de victoire, rend la mise doublée, note la course dans `won_levels` (ouvre un niveau d'amélioration) et débloque la course suivante. Remplit `last_result` puis sauvegarde. |
+| `has_traffic_mode(index) -> bool` | Le mode circulation de la course est ouvert : course avec mise, déjà gagnée (`won_levels`). |
+| `register_result(player_time, opponent_time, won, crashed = false)` | Appelée par la course à l'arrivée, ou après un accident en mode circulation (`player_time` = -1, `crashed`). Met à jour le record si le joueur a fini. Paie : victoire = mise ×2 (×3 en mode circulation) ; arrivée sans victoire en mode circulation = mise + `TRAFFIC_FINISH_BONUS` ; sinon rien. En cas de victoire, note aussi la course dans `won_levels` (ouvre un niveau d'amélioration) et débloque la course suivante. Remplit `last_result` puis sauvegarde. |
 | `get_player_car() -> CarData` | Copie de `player_car` avec les niveaux achetés de chaque amélioration. |
 | `upgrade_level(upgrade) -> int` | Niveau acheté d'une amélioration (0 par défaut). |
 | `upgrade_cap() -> int` | Niveau max achetable : `1 + won_levels.size()`. |
@@ -186,6 +189,9 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `best_time` | Meilleur temps sur cette course. |
 | `new_record` | `true` si le joueur vient de battre son record. |
 | `bet` | Mise jouée. |
+| `crashed` | Course perdue sur un accident (mode circulation). |
+| `traffic` | Course jouée en mode circulation. |
+| `gain` | Argent gagné ou perdu par rapport à avant la mise (négatif = mise perdue). |
 
 `register_endless_result()` remplit `last_result` avec `crashed`, `points`, `distance` (m), `earnings` (argent gagné), `crash_loss` (argent perdu dans l'accident), `best_score` et `new_record`.
 
@@ -207,7 +213,7 @@ Les autoloads sont déclarés dans `project.godot` et accessibles partout par le
 | `open_garage()` | Ouvre le garage. Règle `garage_back` : le menu principal si on en vient, sinon le choix des courses. |
 | `_fade_to(alpha)` | Tween de l'opacité du fondu. S'utilise avec `await`. |
 
-> Comme un appel pendant un fondu est ignoré, un bouton ne doit rien modifier d'autre avant d'appeler `change_scene`, ou le faire de façon idempotente. Voir le bouton « Course suivante » dans `results.gd`.
+> Comme un appel pendant un fondu est ignoré, un bouton ne doit rien modifier d'autre avant d'appeler `change_scene`, ou le faire de façon idempotente. Voir le bouton « Choix des courses » dans `results.gd`.
 
 ---
 
@@ -561,12 +567,14 @@ Race (Node2D, race.gd)
 | `_process(delta)` | Met à jour la caméra (`_update_camera(delta)`). |
 | `_physics_process(delta)` | Fait avancer le chrono une fois la course lancée. Détecte l'arrivée de l'adversaire, puis celle du joueur, qui termine la course. En course infinie, appelle `_update_endless()`. |
 | `_unhandled_input(event)` | Touche `restart` (R) : recharge la course. Après le « GO ! », la mise ou les gains en cours sont perdus. |
-| `_on_go()` | Reçu au « GO ! » : passe en `RACING`, prend la mise (`GameState.take_bet()`, course de niveau seulement) et appelle `launch()` sur les voitures. Abandonner pendant le compte à rebours ne coûte donc rien. |
+| `_on_go()` | Reçu au « GO ! » : passe en `RACING`, prend la mise (`GameState.take_bet()`, course de niveau seulement) démarre la circulation s'il y en a (`_with_traffic` : course infinie ou mode circulation ; pas avant, sinon un civil arrivé pendant le compte à rebours bloquerait le joueur sur la ligne) et appelle `launch()` sur les voitures. Abandonner pendant le compte à rebours ne coûte donc rien. |
 | `_finish_race()` | Passe en `FINISHED`, décide de la victoire et affiche « VICTOIRE ! » ou « PERDU... ». Après le délai, appelle `GameState.register_result()` puis change de scène vers les résultats. L'enregistrement attend la fin du délai pour prendre en compte un adversaire qui arrive juste après. |
 | `_update_endless()` | Ajoute au score les mètres gagnés vers l'avant (reculer ne compte pas) et met à jour le HUD. Si le joueur est arrêté sur une place de parking, la course finit. |
-| `_on_player_impact(other, delta_v)` | Reçu (en différé) quand le joueur percute quelque chose. Contre un civil : « FROTTEMENT » sous `crash_speed_kmh`, accident au-dessus. Les deux véhicules sont alors figés (`crash()`), et `_end_endless(true)` est appelée. |
+| `_on_player_impact(other, delta_v)` | Reçu (en différé) quand le joueur percute quelque chose. Contre un civil : « FROTTEMENT » sous `crash_speed_kmh`, accident au-dessus. Les deux véhicules sont alors figés (`crash()`), puis `_lose_by_crash()` (course contre adversaire en mode circulation) ou `_end_endless(true)` est appelée. |
+| `_lose_by_crash()` | Mode circulation : passe en `FINISHED`, montre l'accident (`_show_crash()`), puis enregistre une défaite avec `crashed` (mise perdue) et passe aux résultats. |
+| `_show_crash(text)` | Fige la circulation, sort les autres civils de la simulation (ils restent en place), dessine en rouge les carrosseries des deux véhicules, affiche `text` et attend la touche Entrée (pas Espace ni le bouton A, qui passent les rapports). |
 | `_is_parked() -> bool` | `true` si le centre du joueur est dans une `ParkingSpot` (groupe `parking_spots`). |
-| `_end_endless(crashed)` | Passe en `FINISHED`. Parking : affiche « GARÉ ! » avec le gain, et passe aux résultats après le délai. Accident : fige la circulation, sort les autres civils de la simulation (ils restent en place), dessine en rouge les carrosseries des deux véhicules, et attend la touche Entrée pour passer aux résultats. Espace et le bouton A, qui passent les rapports, ne comptent pas. Appelle ensuite `GameState.register_endless_result()`. |
+| `_end_endless(crashed)` | Passe en `FINISHED`. Parking : affiche « GARÉ ! » avec le gain, et passe aux résultats après le délai. Accident : `_show_crash()` avec le gain, puis résultats. Appelle ensuite `GameState.register_endless_result()`. |
 | `_draw_hitboxes()` | Après un accident, dessine en rouge transparent les zones de collision des deux véhicules : la zone de contact apparaît plus foncée. |
 | `_crossing_time(car) -> float` | Instant exact du passage de la ligne, interpolé dans la frame, pour départager deux voitures arrivées dans la même frame. |
 | `_update_camera(delta)` | Rapproche le zoom de `_target_zoom()` et centre la caméra sur l'axe de la route, au-dessus du joueur. |
@@ -668,9 +676,11 @@ Freiner de 200 km/h à 0 prend environ 130 m : une place se prépare de loin, et
 | `cars` | Scènes de véhicules (racine `TrafficCar`), tirées au hasard. |
 | `spacing_m` | Distance moyenne parcourue par la caméra entre deux apparitions (40 m). |
 
+**Variable :** `way`, sens des voies où les véhicules apparaissent (`ANY` par défaut). La course contre adversaire en mode circulation le met à `DOWN` avant `start()` : l'IA adverse suit sa voie montante à fond sans savoir éviter, donc seuls des véhicules en sens inverse apparaissent, et le joueur (qui part sur la voie en sens inverse) les a en face.
+
 | Fonction | Description |
 |---|---|
-| `start(road, player)` | Active la circulation (si `cars` n'est pas vide). |
+| `start(road, player)` | Active la circulation (si `cars` n'est pas vide). Appelée par la course au « GO ! ». |
 | `get_cars() -> Array[TrafficCar]` | Véhicules civils en vie. |
 
 **`traffic_car.gd` (`TrafficCar extends LaneVehicle`)** : véhicule civil (`RigidBody2D`, masse 1 300). Il suit sa voie (`lane_steer()`) à une vitesse de croisière tirée entre `min_speed_kmh` et `max_speed_kmh` (30 à 50 km/h), ou entre `oncoming_min_speed_kmh` et `oncoming_max_speed_kmh` (20 à 35 km/h) en sens inverse, sans dépasser `speed_limit`. Son sens (`way`) est celui de la voie où il apparaît. Il accélère à 3 m/s² et freine à 10 m/s². `body_colors` donne les teintes possibles du sprite `Visual/body`, une tirée au hasard. `crash()` le fige tel quel.
@@ -872,18 +882,19 @@ Liste des courses, générée à partir de `GameState.levels`, suivie du bouton 
 | `_show_description(index)` | Affiche dans `%Description` le texte de la course, l'adversaire (ou le temps à battre), la mise (ou « Sans mise »), le record et `_blocked_reason()`. |
 | `_show_endless_description()` | Description de la course infinie, avec le record de points. |
 | `_on_level_pressed(index)` | Course avec mise : ouvre le choix de la mise. Sans mise : met `GameState.bet` à 0 et lance la course. |
-| `_open_bet(index)` | Mémorise la course choisie et ouvre le choix de la mise. `%BetSlider` va de la mise min à `GameState.max_bet()`, par pas de 10 $, et part de la dernière mise jouée. |
+| `_open_bet(index)` | Mémorise la course choisie et ouvre le choix de la mise. `%BetSlider` va de la mise min à `GameState.max_bet()`, par pas de 10 $, et part de la dernière mise jouée. La case `%TrafficToggle` (« Avec circulation ») n'apparaît que si `GameState.has_traffic_mode()`, cochée si c'était le dernier choix. |
 | `_close_bet()` | Revient à la liste. |
-| `_on_bet_changed(value)` | Met à jour `%BetLabel` et rappelle les règles dans `%Description`. |
-| `_on_bet_confirmed()` | « Parier et courir » : enregistre la mise dans `GameState.bet` et lance la course. |
+| `_on_bet_changed(value)` | Met à jour `%BetLabel` et rappelle dans `%Description` les règles du mode choisi, avec les sommes en jeu. Rappelée quand on coche ou décoche la circulation. |
+| `_traffic_chosen() -> bool` | La case circulation est proposée et cochée. |
+| `_on_bet_confirmed()` | « Parier et courir » : enregistre la mise dans `GameState.bet` et le mode dans `GameState.traffic_mode`, puis lance la course. |
 | `_start_level()` | Désactive le mode infini et lance la scène de course. |
 | `_start_endless()` | Active le mode infini et lance la scène de course. |
 
-Le bouton `%GarageButton` ouvre le garage ; il est caché pendant le choix de la mise.
+Mise en page (comme le garage) : un `MarginContainer` plein écran, titre et argent en haut, puis les colonnes sur toute la hauteur restante. À gauche, la liste (ou `%BetPanel`), un `Spacer` extensible, et les boutons collés en bas : `%MenuButtons` (Garage, Retour) ou, pendant le choix de la mise, `%BetButtons` (Parier et courir, Annuler) à la même place. À droite, `%Description`, alignée en haut. Changer le texte de la description ou passer au choix de la mise ne déplace donc rien.
 
 ### garage.tscn / garage.gd
 
-Achat des améliorations (`GameState.upgrades`). Sous le titre : l'argent (`%Money`) et le niveau max ouvert par les victoires (`%Unlock`). Un bouton par amélioration dans `%UpgradeList` : nom, niveaux (■ acheté, □ restant) et prix du suivant, ou « MAX », avec un cadenas à droite si les victoires n'ouvrent pas encore le niveau suivant. L'activer achète le niveau suivant. `%Description` montre le texte de l'amélioration, la valeur actuelle → suivante, et ce qui manque (argent ou victoires). `%Feedback` confirme ou refuse l'achat. Retour (ou `ui_cancel`) va à `SceneManager.garage_back`.
+Achat des améliorations (`GameState.upgrades`). Sous le titre : l'argent (`%Money`) et le niveau max ouvert par les victoires (`%Unlock`). Un bouton par amélioration dans `%UpgradeList` : nom, niveaux (■ acheté, □ restant) et prix du suivant, ou « MAX », avec un cadenas à droite si les victoires n'ouvrent pas encore le niveau suivant. L'activer achète le niveau suivant. `%Description` montre le texte de l'amélioration, la valeur actuelle → suivante, et ce qui manque (argent ou victoires). `%Feedback` confirme ou refuse l'achat. Retour (ou `ui_cancel`) va à `SceneManager.garage_back`. Même mise en page que le choix des courses : titre en haut, colonnes sur toute la hauteur, `%Feedback` et Retour collés en bas, la description à droite alignée en haut.
 
 | Fonction | Description |
 |---|---|
@@ -898,11 +909,11 @@ Achat des améliorations (`GameState.upgrades`). Sous le titre : l'argent (`%Mon
 
 | Élément | Rôle |
 |---|---|
-| `_next_level_index` | Index de la course suivante, calculé une seule fois à la création. Un double appui sur « Course suivante » ne peut donc pas sauter de course. |
+| `_menu_level_index` | Course sélectionnée en ouvrant le choix des courses : la suivante après une victoire, sinon la même. Calculée une seule fois, un double appui ne peut donc pas sauter de course. |
 | `_ready()` | Remplit l'écran selon le mode (fonctions ci-dessous), affiche l'argent (`%Money`), branche les boutons (dont Garage) et donne le focus au premier bouton utilisable. |
-| `_show_level(result)` | Course de niveau. Affiche le titre (« VICTOIRE ! » en vert ou « DÉFAITE » en rouge), le nom de la course, le temps du joueur, le temps de l'adversaire (ou le temps à battre), le record (avec « NOUVEAU RECORD ! » s'il y a lieu) et la mise gagnée ou perdue (`%Gain`). « Course suivante » n'apparaît qu'après une victoire, s'il reste une course. « Rejouer » reprend la même mise, bornée à l'argent restant (course sans mise : rejoue sans mise). Sans assez d'argent pour la mise min, il est désactivé (« Pas assez d'argent »). |
+| `_show_level(result)` | Course de niveau. Affiche le titre (« VICTOIRE ! » en vert, « DÉFAITE » ou « ACCIDENT ! » en rouge), le nom de la course (suivi de « avec circulation » dans ce mode), le temps du joueur, le temps de l'adversaire (ou le temps à battre), le record (avec « NOUVEAU RECORD ! » s'il y a lieu) et `%Gain` selon `gain` : mise gagnée, « mise rendue + 50 $ » (arrivée sans victoire en mode circulation) ou mise perdue. Après une victoire, s'il reste une course, « Choix des courses » prend le focus et ouvrira la liste sur la course suivante. « Rejouer » reprend la même mise, bornée à l'argent restant (course sans mise : rejoue sans mise), et le même mode (circulation ou non). Sans assez d'argent pour la mise min, il est désactivé (« Pas assez d'argent »). |
 | `_show_endless(result)` | Course infinie. Affiche « GARÉ ! » ou « ACCIDENT ! », la distance, le score, le record de points et le gain, avec la somme perdue dans l'accident s'il y a lieu. |
-| `_on_next_pressed()` | Passe à la course suivante et ouvre le choix des courses, pour choisir la mise. |
+| `_on_menu_pressed()` | Sélectionne `_menu_level_index` et ouvre le choix des courses. |
 | `_time_text(seconds) -> String` | Formate un temps, ou affiche « — » si le temps est négatif (pas de temps). |
 
 ### options.tscn / options.gd

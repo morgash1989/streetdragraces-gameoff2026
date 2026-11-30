@@ -3,10 +3,12 @@ extends Node2D
 ## route infinie si GameState.endless_mode. Gère le compte à rebours et la fin de course, puis
 ## envoie vers l'écran de résultats.
 ## - Contre adversaire : la mise est prise au « GO ! », la course finit à la ligne d'arrivée.
+##   Avec GameState.traffic_mode, circulation en sens inverse seulement (l'IA adverse ne sait
+##   pas éviter un véhicule sur sa voie) : un accident fait perdre la course et la mise.
 ## - Course infinie : circulation, score selon la vitesse. Finit en s'arrêtant sur une place
-##   de parking (ParkingSpot) ou dans un accident, qui coûte une partie des gains. Un accident,
-##   c'est un choc avec un véhicule civil au-delà de crash_speed_kmh ; en dessous, c'est un
-##   frottement sans conséquence. Les obstacles et les murs ne causent jamais d'accident.
+##   de parking (ParkingSpot) ou dans un accident, qui coûte une partie des gains.
+## Un accident, c'est un choc avec un véhicule civil au-delà de crash_speed_kmh ; en dessous,
+## c'est un frottement sans conséquence. Les obstacles et les murs ne causent jamais d'accident.
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
@@ -46,6 +48,8 @@ var _last_distance := 0.0
 ## Les deux véhicules de l'accident : leurs zones de collision sont dessinées par-dessus la scène.
 var _crashed: Array[LaneVehicle] = []
 var _waiting_crash_confirm := false
+## Course infinie, ou course contre adversaire en mode circulation. Démarrée au « GO ! ».
+var _with_traffic := false
 var _hitbox_overlay := Node2D.new()
 
 @onready var road: Road = $Road
@@ -78,8 +82,10 @@ func _ready() -> void:
 	else:
 		opponent.queue_free()
 		opponent = null
-	if level == null:
-		traffic.start(road, player)
+	_with_traffic = level == null or (has_opponent and GameState.traffic_mode)
+	if _with_traffic:
+		if level:
+			traffic.way = RoadTile.Way.DOWN
 		# Différé : le signal part pendant l'étape physique, où on ne peut pas figer les corps.
 		player.impact.connect(_on_player_impact, CONNECT_DEFERRED)
 	hud.setup(player, opponent, road.finish_distance)
@@ -129,6 +135,9 @@ func _on_go() -> void:
 	state = State.RACING
 	if level:
 		GameState.take_bet()
+	# Pas avant le départ : un civil arrivé pendant le compte à rebours bloquerait le joueur.
+	if _with_traffic:
+		traffic.start(road, player)
 	player.launch()
 	if opponent:
 		opponent.launch()
@@ -169,7 +178,10 @@ func _on_player_impact(other: Node, delta_v: float) -> void:
 	_crashed = [player, other]
 	other.crash()
 	player.crash()
-	_end_endless(true)
+	if level:
+		_lose_by_crash()
+	else:
+		_end_endless(true)
 
 
 func _is_parked() -> bool:
@@ -184,19 +196,31 @@ func _end_endless(crashed: bool) -> void:
 	player.finish()
 	var earnings := score.earnings(crashed)
 	if crashed:
-		# La scène reste figée, zones de collision affichées, jusqu'à Entrée : on peut regarder
-		# l'accident. Désactivés, les autres civils sortent de la simulation et restent en place.
-		traffic.process_mode = Node.PROCESS_MODE_DISABLED
-		_hitbox_overlay.queue_redraw()
-		_waiting_crash_confirm = true
-		hud.show_message("ACCIDENT !  +%s\nEntrée pour continuer" % GameState.format_money(earnings), COLOR_LOSE, INF)
-		await _crash_confirmed
+		await _show_crash("ACCIDENT !  +%s" % GameState.format_money(earnings))
 	else:
 		hud.show_message("GARÉ !  +%s" % GameState.format_money(earnings), COLOR_WIN, RESULTS_DELAY)
 		await get_tree().create_timer(RESULTS_DELAY, false).timeout
 	var crash_loss := score.earnings(false) - earnings
 	GameState.register_endless_result(floori(score.points), player.distance, earnings, crash_loss, crashed)
 	SceneManager.change_scene(SceneManager.RESULTS)
+
+
+## Course contre adversaire en mode circulation : un accident fait perdre la course et la mise.
+func _lose_by_crash() -> void:
+	state = State.FINISHED
+	await _show_crash("ACCIDENT !  Course perdue")
+	GameState.register_result(-1.0, opponent_time, false, true)
+	SceneManager.change_scene(SceneManager.RESULTS)
+
+
+## La scène reste figée, zones de collision affichées, jusqu'à Entrée : on peut regarder
+## l'accident. Désactivés, les autres civils sortent de la simulation et restent en place.
+func _show_crash(text: String) -> void:
+	traffic.process_mode = Node.PROCESS_MODE_DISABLED
+	_hitbox_overlay.queue_redraw()
+	_waiting_crash_confirm = true
+	hud.show_message("%s\nEntrée pour continuer" % text, COLOR_LOSE, INF)
+	await _crash_confirmed
 
 
 ## Instant exact du passage de la ligne, interpolé dans la frame.

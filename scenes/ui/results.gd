@@ -4,8 +4,9 @@ extends Control
 const COLOR_WIN := Color(0.3, 1.0, 0.4)
 const COLOR_LOSE := Color(1.0, 0.35, 0.3)
 
-# Calculé une seule fois : un double appui sur « Course suivante » ne doit pas sauter de course.
-var _next_level_index := GameState.current_level_index + 1
+## Course sélectionnée en ouvrant le choix des courses : la suivante après une victoire.
+## Calculée une seule fois : un double appui ne doit pas sauter de course.
+var _menu_level_index := GameState.current_level_index
 
 
 func _ready() -> void:
@@ -14,12 +15,12 @@ func _ready() -> void:
 	else:
 		_show_level(GameState.last_result)
 	%Money.text = "Argent : %s" % GameState.format_money(GameState.money)
-	%NextButton.pressed.connect(_on_next_pressed)
 	%RetryButton.pressed.connect(SceneManager.change_scene.bind(SceneManager.RACE))
-	%MenuButton.pressed.connect(SceneManager.change_scene.bind(SceneManager.LEVEL_SELECT))
+	%MenuButton.pressed.connect(_on_menu_pressed)
 	%GarageButton.pressed.connect(SceneManager.open_garage)
-	if %NextButton.visible:
-		%NextButton.grab_focus()
+	# Après une victoire, la suite logique est la course suivante, via le choix des courses.
+	if _menu_level_index != GameState.current_level_index:
+		%MenuButton.grab_focus()
 	elif not %RetryButton.disabled:
 		%RetryButton.grab_focus()
 	else:
@@ -29,11 +30,15 @@ func _ready() -> void:
 func _show_level(result: Dictionary) -> void:
 	var level := GameState.current_level()
 	var won: bool = result.get("won", false)
+	var crashed: bool = result.get("crashed", false)
+	var traffic: bool = result.get("traffic", false)
 	var bet: int = result.get("bet", 0)
+	# Argent gagné ou perdu par rapport à avant la mise.
+	var gain: int = result.get("gain", bet if won else -bet)
 
-	%Title.text = "VICTOIRE !" if won else "DÉFAITE"
+	%Title.text = "VICTOIRE !" if won else ("ACCIDENT !" if crashed else "DÉFAITE")
 	%Title.modulate = COLOR_WIN if won else COLOR_LOSE
-	%LevelName.text = level.title
+	%LevelName.text = level.title + ("  —  avec circulation" if traffic else "")
 	%PlayerTime.text = "Ton temps : %s" % _time_text(result.get("player_time", -1.0))
 	if level.opponent:
 		%OpponentTime.text = "%s : %s" % [level.opponent.display_name, _time_text(result.get("opponent_time", -1.0))]
@@ -43,11 +48,18 @@ func _show_level(result: Dictionary) -> void:
 	if result.get("new_record", false):
 		%BestTime.text += "  —  NOUVEAU RECORD !"
 	%Gain.visible = bet > 0
-	%Gain.text = "Mise gagnée : +%s" % GameState.format_money(bet) if won else "Mise perdue : -%s" % GameState.format_money(bet)
-	%Gain.modulate = COLOR_WIN if won else COLOR_LOSE
+	if won:
+		%Gain.text = "Mise gagnée : +%s" % GameState.format_money(gain)
+		if traffic:
+			%Gain.text += "  (mise triplée)"
+	elif gain >= 0:
+		%Gain.text = "Course finie : mise rendue + %s" % GameState.format_money(gain)
+	else:
+		%Gain.text = "Mise perdue : -%s" % GameState.format_money(-gain)
+	%Gain.modulate = COLOR_WIN if gain >= 0 else COLOR_LOSE
 
-	# La course suivante passe par le choix des courses, pour choisir la mise.
-	%NextButton.visible = won and GameState.has_next_level()
+	if won and GameState.has_next_level():
+		_menu_level_index = GameState.current_level_index + 1
 	if not level.has_bet():
 		GameState.bet = 0
 	elif GameState.can_afford(level):
@@ -57,6 +69,8 @@ func _show_level(result: Dictionary) -> void:
 	else:
 		%RetryButton.disabled = true
 		%RetryButton.text = "Pas assez d'argent"
+	# Rejouer garde le mode choisi : avec circulation s'il est ouvert.
+	GameState.traffic_mode = traffic and GameState.has_traffic_mode(GameState.current_level_index)
 
 
 func _show_endless(result: Dictionary) -> void:
@@ -73,11 +87,10 @@ func _show_endless(result: Dictionary) -> void:
 	if crashed:
 		%Gain.text += "  (accident : -%s)" % GameState.format_money(result.get("crash_loss", 0))
 	%Gain.modulate = COLOR_WIN
-	%NextButton.visible = false
 
 
-func _on_next_pressed() -> void:
-	GameState.current_level_index = _next_level_index
+func _on_menu_pressed() -> void:
+	GameState.current_level_index = _menu_level_index
 	SceneManager.change_scene(SceneManager.LEVEL_SELECT)
 
 

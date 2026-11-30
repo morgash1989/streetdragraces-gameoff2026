@@ -4,9 +4,15 @@ extends Node
 ## « GO ! » et rendue doublée en cas de victoire. La course infinie rapporte de l'argent selon
 ## la distance et la vitesse, pour se refaire. L'argent s'investit au garage (UpgradeData) :
 ## chaque course gagnée ouvre un niveau d'amélioration de plus à l'achat.
+## Mode circulation (courses avec mise déjà gagnées une fois) : victoire = mise triplée,
+## arrivée perdue = mise rendue + TRAFFIC_FINISH_BONUS, accident = course et mise perdues.
 
 const SAVE_PATH := "user://save.cfg"
 const STARTING_MONEY := 300
+## Mode circulation : la mise est multipliée par ça en cas de victoire (×2 sans circulation).
+const TRAFFIC_WIN_MULTIPLIER := 3
+## Mode circulation : bonus en plus de la mise rendue quand on finit la course sans la gagner.
+const TRAFFIC_FINISH_BONUS := 50
 
 var levels: Array[LevelData] = [
 	preload("res://data/levels/level_01.tres"),
@@ -27,6 +33,8 @@ var upgrades: Array[UpgradeData] = [
 var current_level_index := 0
 ## Course infinie : route tirée au hasard, sans adversaire ni arrivée.
 var endless_mode := false
+## Course contre adversaire avec circulation. Choisi dans level_select avec la mise.
+var traffic_mode := false
 var unlocked_count := 1
 var best_times := {}  # index de course -> meilleur temps (s)
 var best_endless_score := 0
@@ -80,24 +88,40 @@ func take_bet() -> void:
 	save_game()
 
 
-func register_result(player_time: float, opponent_time: float, won: bool) -> void:
+## Le mode circulation de la course `index` est ouvert : course avec mise, déjà gagnée.
+func has_traffic_mode(index: int) -> bool:
+	return index >= 0 and index < levels.size() and levels[index].has_bet() and won_levels.has(index)
+
+
+## player_time < 0 : le joueur n'a pas fini (accident en mode circulation, crashed = true).
+func register_result(player_time: float, opponent_time: float, won: bool, crashed := false) -> void:
+	var finished := player_time >= 0.0
 	var previous_best: float = best_times.get(current_level_index, INF)
-	var new_record := player_time < previous_best
+	var new_record := finished and player_time < previous_best
 	if new_record:
 		best_times[current_level_index] = player_time
+	var traffic := traffic_mode and current_level().has_bet()
+	var payout := 0
 	if won:
-		money += bet * 2
+		payout = bet * (TRAFFIC_WIN_MULTIPLIER if traffic else 2)
 		if not won_levels.has(current_level_index):
 			won_levels.append(current_level_index)
 		if has_next_level():
 			unlocked_count = maxi(unlocked_count, current_level_index + 2)
+	elif traffic and finished:
+		payout = bet + TRAFFIC_FINISH_BONUS
+	money += payout
+	var best: float = minf(player_time, previous_best) if finished else previous_best
 	last_result = {
 		"won": won,
+		"crashed": crashed,
+		"traffic": traffic,
 		"player_time": player_time,
 		"opponent_time": opponent_time,
-		"best_time": minf(player_time, previous_best),
+		"best_time": best if best < INF else -1.0,
 		"new_record": new_record,
 		"bet": bet,
+		"gain": payout - bet,
 	}
 	save_game()
 

@@ -17,6 +17,7 @@ func _ready() -> void:
 	%BackButton.pressed.connect(SceneManager.change_scene.bind(SceneManager.MAIN_MENU))
 	%GarageButton.pressed.connect(SceneManager.open_garage)
 	%BetSlider.value_changed.connect(_on_bet_changed)
+	%TrafficToggle.toggled.connect(func(_on: bool) -> void: _on_bet_changed(%BetSlider.value))
 	%BetButton.pressed.connect(_on_bet_confirmed)
 	%CancelButton.pressed.connect(_close_bet)
 	%Money.text = "Argent : %s" % GameState.format_money(GameState.money)
@@ -91,6 +92,11 @@ func _show_description(index: int) -> void:
 		lines.append("Sans mise")
 	if GameState.best_times.has(index):
 		lines.append("Record : %s" % GameState.format_time(GameState.best_times[index]))
+	if level.has_bet():
+		if GameState.has_traffic_mode(index):
+			lines.append("Mode circulation : ouvert, à choisir avec la mise.")
+		else:
+			lines.append("Mode circulation : gagne cette course pour l'ouvrir.")
 	var reason := _blocked_reason(index)
 	if reason != "":
 		lines.append("")
@@ -111,6 +117,7 @@ func _on_level_pressed(index: int) -> void:
 	else:
 		GameState.current_level_index = index
 		GameState.bet = 0
+		GameState.traffic_mode = false
 		_start_level()
 
 
@@ -118,37 +125,54 @@ func _open_bet(index: int) -> void:
 	GameState.current_level_index = index
 	_bet_level = GameState.levels[index]
 	%LevelList.hide()
-	%BackButton.hide()
-	%GarageButton.hide()
+	%MenuButtons.hide()
 	%BetPanel.show()
+	%BetButtons.show()
 	%BetSlider.min_value = _bet_level.min_bet
 	%BetSlider.max_value = GameState.max_bet(_bet_level)
 	%BetSlider.value = clampi(GameState.bet, _bet_level.min_bet, GameState.max_bet(_bet_level))
+	# Mode circulation : proposé une fois la course gagnée, coché si c'était le dernier choix.
+	%TrafficToggle.visible = GameState.has_traffic_mode(index)
+	%TrafficToggle.set_pressed_no_signal(%TrafficToggle.visible and GameState.traffic_mode)
 	_on_bet_changed(%BetSlider.value)
 	%BetSlider.grab_focus()
 
 
 func _close_bet() -> void:
 	%BetPanel.hide()
+	%BetButtons.hide()
 	%LevelList.show()
-	%BackButton.show()
-	%GarageButton.show()
+	%MenuButtons.show()
 	%LevelList.get_child(GameState.current_level_index).grab_focus()
 
 
 func _on_bet_changed(value: float) -> void:
 	var amount := roundi(value)
 	%BetLabel.text = "Mise : %s" % GameState.format_money(amount)
-	%Description.text = "%s — de %s à %s (tu as %s).\nVictoire : mise rendue doublée. Défaite, abandon ou nouveau départ : mise perdue." % [
+	var lines := PackedStringArray(["%s — de %s à %s (tu as %s)." % [
 		_bet_level.title,
 		GameState.format_money(_bet_level.min_bet),
 		GameState.format_money(_bet_level.max_bet),
 		GameState.format_money(GameState.money),
-	]
+	], ""])
+	if _traffic_chosen():
+		lines.append("Avec circulation, en sens inverse : attention à ta voie !")
+		lines.append("Victoire : mise triplée, tu récupères %s." % GameState.format_money(amount * GameState.TRAFFIC_WIN_MULTIPLIER))
+		lines.append("Arrivée sans victoire : mise rendue + %s." % GameState.format_money(GameState.TRAFFIC_FINISH_BONUS))
+		lines.append("Accident, abandon ou nouveau départ : mise perdue.")
+	else:
+		lines.append("Victoire : mise doublée, tu récupères %s." % GameState.format_money(amount * 2))
+		lines.append("Défaite, abandon ou nouveau départ : mise perdue.")
+	%Description.text = "\n".join(lines)
+
+
+func _traffic_chosen() -> bool:
+	return %TrafficToggle.visible and %TrafficToggle.button_pressed
 
 
 func _on_bet_confirmed() -> void:
 	GameState.bet = roundi(%BetSlider.value)
+	GameState.traffic_mode = _traffic_chosen()
 	_start_level()
 
 
@@ -159,4 +183,5 @@ func _start_level() -> void:
 
 func _start_endless() -> void:
 	GameState.endless_mode = true
+	GameState.traffic_mode = false
 	SceneManager.change_scene(SceneManager.RACE)

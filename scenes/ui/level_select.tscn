@@ -11,25 +11,29 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_select")
 
-[node name="Center" type="CenterContainer" parent="." unique_id=1890758204]
+[node name="Margin" type="MarginContainer" parent="." unique_id=1890758204]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
 
-[node name="VBox" type="VBoxContainer" parent="Center" unique_id=6774367]
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=6774367]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/VBox" unique_id=600367433]
+[node name="Title" type="Label" parent="Margin/VBox" unique_id=600367433]
 layout_mode = 2
 theme_override_font_sizes/font_size = 56
 text = "CHOISIS TA COURSE"
 horizontal_alignment = 1
 
-[node name="Money" type="Label" parent="Center/VBox" unique_id=1417411940]
+[node name="Money" type="Label" parent="Margin/VBox" unique_id=1417411940]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
@@ -37,70 +41,88 @@ theme_override_font_sizes/font_size = 30
 text = "Argent : 0 $"
 horizontal_alignment = 1
 
-[node name="Columns" type="HBoxContainer" parent="Center/VBox" unique_id=877716400]
+[node name="Columns" type="HBoxContainer" parent="Margin/VBox" unique_id=877716400]
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 48
+alignment = 1
 
-[node name="Left" type="VBoxContainer" parent="Center/VBox/Columns" unique_id=1359572812]
+[node name="Left" type="VBoxContainer" parent="Margin/VBox/Columns" unique_id=1359572812]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="LevelList" type="VBoxContainer" parent="Center/VBox/Columns/Left" unique_id=1487109992]
+[node name="LevelList" type="VBoxContainer" parent="Margin/VBox/Columns/Left" unique_id=1487109992]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BetPanel" type="VBoxContainer" parent="Center/VBox/Columns/Left" unique_id=779283534]
+[node name="BetPanel" type="VBoxContainer" parent="Margin/VBox/Columns/Left" unique_id=779283534]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BetLabel" type="Label" parent="Center/VBox/Columns/Left/BetPanel" unique_id=1531859228]
+[node name="BetLabel" type="Label" parent="Margin/VBox/Columns/Left/BetPanel" unique_id=1531859228]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Mise : 0 $"
 horizontal_alignment = 1
 
-[node name="BetSlider" type="HSlider" parent="Center/VBox/Columns/Left/BetPanel" unique_id=22133856]
+[node name="BetSlider" type="HSlider" parent="Margin/VBox/Columns/Left/BetPanel" unique_id=22133856]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(620, 40)
 layout_mode = 2
 step = 10.0
 
-[node name="BetButtons" type="HBoxContainer" parent="Center/VBox/Columns/Left/BetPanel" unique_id=1057431104]
+[node name="TrafficToggle" type="CheckButton" parent="Margin/VBox/Columns/Left/BetPanel" unique_id=1382914470]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Avec circulation"
+
+[node name="Spacer" type="Control" parent="Margin/VBox/Columns/Left" unique_id=1764420193]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BetButtons" type="HBoxContainer" parent="Margin/VBox/Columns/Left" unique_id=1057431104]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="BetButton" type="Button" parent="Center/VBox/Columns/Left/BetPanel/BetButtons" unique_id=754755421]
+[node name="BetButton" type="Button" parent="Margin/VBox/Columns/Left/BetButtons" unique_id=754755421]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 56)
 layout_mode = 2
 text = "Parier et courir"
 
-[node name="CancelButton" type="Button" parent="Center/VBox/Columns/Left/BetPanel/BetButtons" unique_id=1966559036]
+[node name="CancelButton" type="Button" parent="Margin/VBox/Columns/Left/BetButtons" unique_id=1966559036]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 56)
 layout_mode = 2
 text = "Annuler"
 
-[node name="GarageButton" type="Button" parent="Center/VBox/Columns/Left" unique_id=1460338217]
+[node name="MenuButtons" type="HBoxContainer" parent="Margin/VBox/Columns/Left" unique_id=1218447305]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 56)
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="GarageButton" type="Button" parent="Margin/VBox/Columns/Left/MenuButtons" unique_id=1460338217]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 56)
+layout_mode = 2
 text = "Garage"
 
-[node name="BackButton" type="Button" parent="Center/VBox/Columns/Left" unique_id=1810501621]
+[node name="BackButton" type="Button" parent="Margin/VBox/Columns/Left/MenuButtons" unique_id=1810501621]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 56)
+custom_minimum_size = Vector2(300, 56)
 layout_mode = 2
-size_flags_horizontal = 4
 text = "Retour"
 
-[node name="Description" type="Label" parent="Center/VBox/Columns" unique_id=542254316]
+[node name="Description" type="Label" parent="Margin/VBox/Columns" unique_id=542254316]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(520, 0)
 layout_mode = 2

@@ -29,6 +29,9 @@ const SPAWN_CLEARANCE := 400.0
 @export var cars: Array[PackedScene] = []
 ## Distance moyenne parcourue par la caméra entre deux apparitions (m).
 @export var spacing_m := 40.0
+## Sens des voies où les véhicules apparaissent (ANY : toutes). Course contre adversaire :
+## DOWN seulement, l'IA adverse ne sait pas éviter un véhicule sur sa voie.
+var way := RoadTile.Way.ANY
 
 var _road: Road
 var _player: LaneVehicle
@@ -74,6 +77,8 @@ func _spawn(y: float) -> void:
 	var lanes := range(_road.lane_count_at(y))
 	lanes.shuffle()
 	for lane: int in lanes:
+		if way != RoadTile.Way.ANY and _road.lane_way(lane, y) != way:
+			continue
 		if _lane_is_free(_road.lane_x(lane, y), y):
 			var car: TrafficCar = cars[_rng.randi_range(0, cars.size() - 1)].instantiate()
 			car.setup(_road, lane, -y / Road.PX_PER_M, _rng)

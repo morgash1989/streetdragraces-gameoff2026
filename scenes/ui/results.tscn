@@ -78,12 +78,6 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 16
 
-[node name="NextButton" type="Button" parent="Center/VBox/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 56)
-layout_mode = 2
-text = "Course suivante"
-
 [node name="RetryButton" type="Button" parent="Center/VBox/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 56)
